@@ -1,0 +1,19 @@
+[package]
+name = "pp-installer"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lib]
+name = "pp_installer"
+path = "src/lib.rs"
+
+[[bin]]
+name = "pengpai-installer"
+path = "src/main.rs"
+
+[dependencies]
+windows.workspace = true
+
+[lints]
+workspace = true

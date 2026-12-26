@@ -1,0 +1,18 @@
+[package]
+name = "dict-builder"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[[bin]]
+name = "dict-builder"
+path = "src/main.rs"
+
+[dependencies]
+pp-core.workspace = true
+pp-dict.workspace = true
+# 仅 EXE（check-pinyin 的 GB2312 覆盖检查需要解码 GB2312 汉字集）；不进任何 DLL。
+encoding_rs.workspace = true
+
+[lints]
+workspace = true

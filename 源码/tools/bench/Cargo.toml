@@ -1,0 +1,16 @@
+[package]
+name = "bench"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[[bin]]
+name = "bench"
+path = "src/main.rs"
+
+[dependencies]
+pp-core.workspace = true
+pp-dict.workspace = true
+
+[lints]
+workspace = true

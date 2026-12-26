@@ -1,0 +1,531 @@
+# T1.11 引擎回放快照（自动生成；勿手改——用 PP_BLESS=1 重新生成并审查 diff）
+# 格式：每步 3+N 行 = 事件(t) / 新状态 / 输出 / 本步效果；每场景末尾打印内存词库
+
+# scenario mixed_nihao_commit | config: default | events=6
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+ 0 t=1000 key 'n'
+   st buf="n" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="n" cands=[民:wubi-j1(103051753) 发:wubi-prefix(1140000000) 性:wubi-prefix(977000000) 已:wubi-prefix(889000000) 以:wubi-prefix(884000000) 局:wubi-prefix(648000000) 买:wubi-prefix(627000000) 心:wubi-prefix(610000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 1 t=1000 key 'i'
+   st buf="ni" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="ni" cands=[悄:wubi-j2(11194978) 你:pinyin-mixed(973526) 尿:wubi-prefix(29300000) 屑:wubi-prefix(11900000) 恍:wubi-prefix(6670000) 犀:wubi-prefix(4770000)] page=0 size=8 total=6 prev=false next=false
+   effect -
+ 2 t=1000 key 'h'
+   st buf="nih" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="nih" cands=[𢽜:wubi-prefix(0)] page=0 size=8 total=1 prev=false next=false
+   effect -
+ 3 t=1000 key 'a'
+   st buf="niha" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=true commit=- comp="niha" cands=[] page=0 size=8 total=0 prev=false next=false
+   effect -
+ 4 t=1000 key 'o'
+   st buf="nihao" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="nihao" cands=[你好:pinyin-full(20728)] page=0 size=8 total=1 prev=false next=false
+   effect -
+ 5 t=1000 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit="你好"(raw="nihao",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="你好" code=Some("wqvb") pinyin=Some("ni'hao") from_pinyin=1 now=1000
+  lexicon entries:
+    "你好" code="wqvb" pinyin="ni'hao" weight=1 flags=4 at=1000
+  lexicon tombstones:
+    (none)
+
+# scenario mixed_apostrophe_xian | config: default | events=6
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+ 0 t=1100 key 'x'
+   st buf="x" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="x" cands=[经:wubi-j1(202277809) 给:wubi-prefix(1230000000) 组:wubi-prefix(1130000000) 比:wubi-prefix(938000000) 级:wubi-prefix(774000000) 张:wubi-prefix(608000000) 线:wubi-prefix(533000000) 强:wubi-prefix(358000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 1 t=1100 key 'i'
+   st buf="xi" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="xi" cands=[纱:wubi-j2(2866890) 西:pinyin-mixed(50000)] page=0 size=8 total=2 prev=false next=false
+   effect -
+ 2 t=1100 key '\''
+   st buf="xi'" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="xi'" cands=[西:pinyin-full(50000)] page=0 size=8 total=1 prev=false next=false
+   effect -
+ 3 t=1100 key 'a'
+   st buf="xi'a" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=true commit=- comp="xi'a" cands=[] page=0 size=8 total=0 prev=false next=false
+   effect -
+ 4 t=1100 key 'n'
+   st buf="xi'an" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="xi'an" cands=[西安:pinyin-full(5095) 西岸:pinyin-full(216)] page=0 size=8 total=2 prev=false next=false
+   effect -
+ 5 t=1100 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit="西安"(raw="xi'an",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="西安" code=Some("sgpv") pinyin=Some("xi'an") from_pinyin=1 now=1100
+  lexicon entries:
+    "西安" code="sgpv" pinyin="xi'an" weight=1 flags=4 at=1100
+  lexicon tombstones:
+    (none)
+
+# scenario mixed_wubi_first_wq | config: default | events=2
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+ 0 t=1200 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="w" cands=[人:wubi-j1(1002212710) 您:wubi-prefix(3090000000) 你:wubi-prefix(1490000000) 个:wubi-prefix(1460000000) 全:wubi-prefix(1320000000) 分:wubi-prefix(1310000000) 会:wubi-prefix(1300000000) 位:wubi-prefix(1270000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 1 t=1200 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="wq" cands=[你:wubi-j2(597727619) 您:wubi-prefix(3090000000) 低:wubi-prefix(699000000) 像:wubi-prefix(690000000) 爸:wubi-prefix(78000000) 父:wubi-prefix(67500000) 爹:wubi-prefix(28300000) 仰:wubi-prefix(19300000)] page=0 size=8 total=11 prev=false next=true
+   effect -
+  lexicon entries:
+    (none)
+  lexicon tombstones:
+    (none)
+
+# scenario mixed_nh_wubi_plus_pinyin | config: default | events=2
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+ 0 t=1250 key 'n'
+   st buf="n" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="n" cands=[民:wubi-j1(103051753) 发:wubi-prefix(1140000000) 性:wubi-prefix(977000000) 已:wubi-prefix(889000000) 以:wubi-prefix(884000000) 局:wubi-prefix(648000000) 买:wubi-prefix(627000000) 心:wubi-prefix(610000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 1 t=1250 key 'h'
+   st buf="nh" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="nh" cands=[收:wubi-j2(41226801) 將:wubi-prefix(171000000) 眉:wubi-prefix(118000000) 蛋:wubi-prefix(114000000) 疏:wubi-prefix(16400000) 惧:wubi-prefix(12600000) 悼:wubi-prefix(3020000) 胥:wubi-prefix(2550000)] page=0 size=8 total=10 prev=false next=true
+   effect -
+  lexicon entries:
+    (none)
+  lexicon tombstones:
+    (none)
+
+# scenario user_word_auto_commit | config: default | events=4
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+ 0 t=1300 key 'e'
+   st buf="e" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="e" cands=[有:wubi-j1(976401164) 月:wubi-prefix(2250000000) 用:wubi-prefix(1490000000) 及:wubi-prefix(998000000) 服:wubi-prefix(733000000) 爱:wubi-prefix(555000000) 受:wubi-prefix(346000000) 彩:wubi-prefix(306000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 1 t=1300 key 'i'
+   st buf="ei" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="ei" cands=[膛:wubi-j2(1553534) 脳:wubi-prefix(29000000) 胱:wubi-prefix(1610000) 尕:wubi-prefix(939000) 朓:wubi-prefix(160000) 脁:wubi-prefix(59000) 膌:wubi-prefix(44700) 䐝:wubi-prefix(3940)] page=0 size=8 total=22 prev=false next=true
+   effect -
+ 2 t=1300 key 'g'
+   st buf="eig" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="eig" cands=[鹏派五笔:user(24)] page=0 size=8 total=1 prev=false next=false
+   effect -
+ 3 t=1300 key 't'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit="鹏派五笔"(raw="eigt",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="鹏派五笔" code=Some("eigt") pinyin=Some("peng'pai'wu'bi") from_pinyin=0 now=1300
+  lexicon entries:
+    "鹏派五笔" code="eigt" pinyin="peng'pai'wu'bi" weight=2 flags=1 at=1300
+  lexicon tombstones:
+    (none)
+
+# scenario user_word_blocks_unique4 | config: default | events=5
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+ 0 t=1400 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="w" cands=[人:wubi-j1(1002212710) 您:wubi-prefix(3090000000) 你:wubi-prefix(1490000000) 个:wubi-prefix(1460000000) 全:wubi-prefix(1320000000) 分:wubi-prefix(1310000000) 会:wubi-prefix(1300000000) 位:wubi-prefix(1270000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 1 t=1400 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="wq" cands=[你:wubi-j2(597727619) 您:wubi-prefix(3090000000) 低:wubi-prefix(699000000) 像:wubi-prefix(690000000) 爸:wubi-prefix(78000000) 父:wubi-prefix(67500000) 爹:wubi-prefix(28300000) 傑:wubi-prefix(21900000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 2 t=1400 key 'i'
+   st buf="wqi" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="wqi" cands=[你:wubi-j3(1490000000) 您:wubi-prefix(3090000000) 测试:user(24) 𡯑:wubi-prefix(0) 𠉎:wubi-prefix(0)] page=0 size=8 total=5 prev=false next=false
+   effect -
+ 3 t=1400 key 'n'
+   st buf="wqin" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="wqin" cands=[您:wubi-full(3090000000) 测试:user(24)] page=0 size=8 total=2 prev=false next=false
+   effect -
+ 4 t=1400 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit="您"(raw="wqin",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="您" code=Some("wqin") pinyin=Some("nin") from_pinyin=0 now=1400
+  lexicon entries:
+    "您" code="wqin" pinyin="nin" weight=1 flags=1 at=1400
+    "测试" code="wqin" pinyin="ce'shi" weight=1 flags=1 at=0
+  lexicon tombstones:
+    (none)
+
+# scenario auto_phrase_2_3_4_and_restart | config: auto_phrase=true | events=14
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+ 0 t=2000 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="w" cands=[人:wubi-j1(1002212710) 您:wubi-prefix(3090000000) 你:wubi-prefix(1490000000) 个:wubi-prefix(1460000000) 全:wubi-prefix(1320000000) 分:wubi-prefix(1310000000) 会:wubi-prefix(1300000000) 位:wubi-prefix(1270000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 1 t=2000 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="wq" cands=[你:wubi-j2(597727619) 您:wubi-prefix(3090000000) 低:wubi-prefix(699000000) 像:wubi-prefix(690000000) 爸:wubi-prefix(78000000) 父:wubi-prefix(67500000) 爹:wubi-prefix(28300000) 傑:wubi-prefix(21900000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 2 t=2000 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="你"
+   out consumed=true beep=false commit="你"(raw="wq",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="你" code=Some("wqiy") pinyin=Some("ni") from_pinyin=0 now=2000
+ 3 t=2000 key 'v'
+   st buf="v" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="你"
+   out consumed=true beep=false commit=- comp="v" cands=[发:wubi-j1(395047607) 好:wubi-prefix(1780000000) 女:wubi-prefix(1120000000) 即:wubi-prefix(786000000) 如:wubi-prefix(638000000) 群:wubi-prefix(606000000) 那:wubi-prefix(500000000) 建:wubi-prefix(425000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 4 t=2000 key 'b'
+   st buf="vb" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="你"
+   out consumed=true beep=false commit=- comp="vb" cands=[好:wubi-j2(308909363) 她:wubi-prefix(340000000) 婀:wubi-prefix(1300000) 恏:wubi-prefix(784000) 嫷:wubi-prefix(402000) 媸:wubi-prefix(74700) 娵:wubi-prefix(64500) 邚:wubi-prefix(24500)] page=0 size=8 total=27 prev=false next=true
+   effect -
+ 5 t=2000 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="你好"
+   out consumed=true beep=false commit="好"(raw="vb",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="好" code=Some("vbg") pinyin=Some("hao") from_pinyin=0 now=2000
+   effect auto_phrase text="你好" code="wqvb" pinyin="ni'hao" weight=1 now=2000 written=1
+ 6 t=2010 key 'k'
+   st buf="k" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="你好"
+   out consumed=true beep=false commit=- comp="k" cands=[中:wubi-j1(563673763) 号:wubi-prefix(1480000000) 吗:wubi-prefix(959000000) 只:wubi-prefix(776000000) 路:wubi-prefix(755000000) 听:wubi-prefix(664000000) 吧:wubi-prefix(645000000) 器:wubi-prefix(615000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 7 t=2010 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="你好中"
+   out consumed=true beep=false commit="中"(raw="k",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="中" code=Some("khk") pinyin=Some("zhong") from_pinyin=0 now=2010
+   effect auto_phrase text="你好中" code="wvkh" pinyin="ni'hao'zhong" weight=1 now=2010 written=1
+ 8 t=2020 key 'l'
+   st buf="l" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="你好中"
+   out consumed=true beep=false commit=- comp="l" cands=[国:wubi-j1(410863159) 回:wubi-prefix(1380000000) 转:wubi-prefix(985000000) 图:wubi-prefix(941000000) 四:wubi-prefix(917000000) 加:wubi-prefix(911000000) 车:wubi-prefix(844000000) 力:wubi-prefix(726000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 9 t=2020 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit="国"(raw="l",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="国" code=Some("lgyi") pinyin=Some("guo") from_pinyin=0 now=2020
+   effect auto_phrase text="你好中国" code="wvkl" pinyin="ni'hao'zhong'guo" weight=1 now=2020 written=1
+10 t=2030 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="w" cands=[人:wubi-j1(1002212710) 您:wubi-prefix(3090000000) 你:wubi-prefix(1490000024) 个:wubi-prefix(1460000000) 全:wubi-prefix(1320000000) 分:wubi-prefix(1310000000) 会:wubi-prefix(1300000000) 位:wubi-prefix(1270000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+11 t=2030 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="人"
+   out consumed=true beep=false commit="人"(raw="w",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="人" code=Some("wwww") pinyin=Some("ren") from_pinyin=0 now=2030
+12 t=2040 key 'n'
+   st buf="n" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="人"
+   out consumed=true beep=false commit=- comp="n" cands=[民:wubi-j1(103051753) 发:wubi-prefix(1140000000) 性:wubi-prefix(977000000) 已:wubi-prefix(889000000) 以:wubi-prefix(884000000) 局:wubi-prefix(648000000) 买:wubi-prefix(627000000) 心:wubi-prefix(610000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+13 t=2040 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="人民"
+   out consumed=true beep=false commit="民"(raw="n",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="民" code=Some("nav") pinyin=Some("min") from_pinyin=0 now=2040
+   effect auto_phrase text="人民" code="wwna" pinyin="ren'min" weight=1 now=2040 written=1
+  lexicon entries:
+    "中" code="khk" pinyin="zhong" weight=1 flags=1 at=2010
+    "人" code="wwww" pinyin="ren" weight=1 flags=1 at=2030
+    "人民" code="wwna" pinyin="ren'min" weight=1 flags=2 at=2040
+    "你" code="wqiy" pinyin="ni" weight=1 flags=1 at=2000
+    "你好" code="wqvb" pinyin="ni'hao" weight=1 flags=2 at=2000
+    "你好中" code="wvkh" pinyin="ni'hao'zhong" weight=1 flags=2 at=2010
+    "你好中国" code="wvkl" pinyin="ni'hao'zhong'guo" weight=1 flags=2 at=2020
+    "国" code="lgyi" pinyin="guo" weight=1 flags=1 at=2020
+    "好" code="vbg" pinyin="hao" weight=1 flags=1 at=2000
+    "民" code="nav" pinyin="min" weight=1 flags=1 at=2040
+  lexicon tombstones:
+    (none)
+
+# scenario auto_phrase_interval_reset | config: auto_phrase=true | events=10
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+ 0 t=2100 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="w" cands=[人:wubi-j1(1002212710) 您:wubi-prefix(3090000000) 你:wubi-prefix(1490000000) 个:wubi-prefix(1460000000) 全:wubi-prefix(1320000000) 分:wubi-prefix(1310000000) 会:wubi-prefix(1300000000) 位:wubi-prefix(1270000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 1 t=2100 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="wq" cands=[你:wubi-j2(597727619) 您:wubi-prefix(3090000000) 低:wubi-prefix(699000000) 像:wubi-prefix(690000000) 爸:wubi-prefix(78000000) 父:wubi-prefix(67500000) 爹:wubi-prefix(28300000) 傑:wubi-prefix(21900000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 2 t=2100 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="你"
+   out consumed=true beep=false commit="你"(raw="wq",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="你" code=Some("wqiy") pinyin=Some("ni") from_pinyin=0 now=2100
+ 3 t=2131 key 'v'
+   st buf="v" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="你"
+   out consumed=true beep=false commit=- comp="v" cands=[发:wubi-j1(395047607) 好:wubi-prefix(1780000000) 女:wubi-prefix(1120000000) 即:wubi-prefix(786000000) 如:wubi-prefix(638000000) 群:wubi-prefix(606000000) 那:wubi-prefix(500000000) 建:wubi-prefix(425000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 4 t=2131 key 'b'
+   st buf="vb" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="你"
+   out consumed=true beep=false commit=- comp="vb" cands=[好:wubi-j2(308909363) 她:wubi-prefix(340000000) 婀:wubi-prefix(1300000) 恏:wubi-prefix(784000) 嫷:wubi-prefix(402000) 媸:wubi-prefix(74700) 娵:wubi-prefix(64500) 邚:wubi-prefix(24500)] page=0 size=8 total=27 prev=false next=true
+   effect -
+ 5 t=2131 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="好"
+   out consumed=true beep=false commit="好"(raw="vb",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="好" code=Some("vbg") pinyin=Some("hao") from_pinyin=0 now=2131
+ 6 t=2200 key 'k'
+   st buf="k" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="好"
+   out consumed=true beep=false commit=- comp="k" cands=[中:wubi-j1(563673763) 号:wubi-prefix(1480000000) 吗:wubi-prefix(959000000) 只:wubi-prefix(776000000) 路:wubi-prefix(755000000) 听:wubi-prefix(664000000) 吧:wubi-prefix(645000000) 器:wubi-prefix(615000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 7 t=2200 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="中"
+   out consumed=true beep=false commit="中"(raw="k",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="中" code=Some("khk") pinyin=Some("zhong") from_pinyin=0 now=2200
+ 8 t=2210 key 'l'
+   st buf="l" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="中"
+   out consumed=true beep=false commit=- comp="l" cands=[国:wubi-j1(410863159) 回:wubi-prefix(1380000000) 转:wubi-prefix(985000000) 图:wubi-prefix(941000000) 四:wubi-prefix(917000000) 加:wubi-prefix(911000000) 车:wubi-prefix(844000000) 力:wubi-prefix(726000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 9 t=2210 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="中国"
+   out consumed=true beep=false commit="国"(raw="l",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="国" code=Some("lgyi") pinyin=Some("guo") from_pinyin=0 now=2210
+   effect auto_phrase text="中国" code="khlg" pinyin="zhong'guo" weight=1 now=2210 written=1
+  lexicon entries:
+    "中" code="khk" pinyin="zhong" weight=1 flags=1 at=2200
+    "中国" code="khlg" pinyin="zhong'guo" weight=1 flags=2 at=2210
+    "你" code="wqiy" pinyin="ni" weight=1 flags=1 at=2100
+    "国" code="lgyi" pinyin="guo" weight=1 flags=1 at=2210
+    "好" code="vbg" pinyin="hao" weight=1 flags=1 at=2131
+  lexicon tombstones:
+    (none)
+
+# scenario auto_phrase_focus_reset | config: auto_phrase=true | events=7
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+ 0 t=3000 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="w" cands=[人:wubi-j1(1002212710) 您:wubi-prefix(3090000000) 你:wubi-prefix(1490000000) 个:wubi-prefix(1460000000) 全:wubi-prefix(1320000000) 分:wubi-prefix(1310000000) 会:wubi-prefix(1300000000) 位:wubi-prefix(1270000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 1 t=3000 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="wq" cands=[你:wubi-j2(597727619) 您:wubi-prefix(3090000000) 低:wubi-prefix(699000000) 像:wubi-prefix(690000000) 爸:wubi-prefix(78000000) 父:wubi-prefix(67500000) 爹:wubi-prefix(28300000) 傑:wubi-prefix(21900000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 2 t=3000 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="你"
+   out consumed=true beep=false commit="你"(raw="wq",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="你" code=Some("wqiy") pinyin=Some("ni") from_pinyin=0 now=3000
+ 3 t=3005 focus_lost
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=false beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect -
+ 4 t=3010 key 'v'
+   st buf="v" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="v" cands=[发:wubi-j1(395047607) 好:wubi-prefix(1780000000) 女:wubi-prefix(1120000000) 即:wubi-prefix(786000000) 如:wubi-prefix(638000000) 群:wubi-prefix(606000000) 那:wubi-prefix(500000000) 建:wubi-prefix(425000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 5 t=3010 key 'b'
+   st buf="vb" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="vb" cands=[好:wubi-j2(308909363) 她:wubi-prefix(340000000) 婀:wubi-prefix(1300000) 恏:wubi-prefix(784000) 嫷:wubi-prefix(402000) 媸:wubi-prefix(74700) 娵:wubi-prefix(64500) 邚:wubi-prefix(24500)] page=0 size=8 total=27 prev=false next=true
+   effect -
+ 6 t=3010 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="好"
+   out consumed=true beep=false commit="好"(raw="vb",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="好" code=Some("vbg") pinyin=Some("hao") from_pinyin=0 now=3010
+  lexicon entries:
+    "你" code="wqiy" pinyin="ni" weight=1 flags=1 at=3000
+    "好" code="vbg" pinyin="hao" weight=1 flags=1 at=3010
+  lexicon tombstones:
+    (none)
+
+# scenario auto_phrase_punct_and_word_reset | config: auto_phrase=true | events=17
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+ 0 t=4000 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="w" cands=[人:wubi-j1(1002212710) 您:wubi-prefix(3090000000) 你:wubi-prefix(1490000000) 个:wubi-prefix(1460000000) 全:wubi-prefix(1320000000) 分:wubi-prefix(1310000000) 会:wubi-prefix(1300000000) 位:wubi-prefix(1270000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 1 t=4000 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="wq" cands=[你:wubi-j2(597727619) 您:wubi-prefix(3090000000) 低:wubi-prefix(699000000) 像:wubi-prefix(690000000) 爸:wubi-prefix(78000000) 父:wubi-prefix(67500000) 爹:wubi-prefix(28300000) 仰:wubi-prefix(19300000)] page=0 size=8 total=11 prev=false next=true
+   effect -
+ 2 t=4000 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="你"
+   out consumed=true beep=false commit="你"(raw="wq",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="你" code=Some("wqiy") pinyin=Some("ni") from_pinyin=0 now=4000
+ 3 t=4005 key ','
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit="，"(raw="",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect -
+ 4 t=4010 key 'v'
+   st buf="v" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="v" cands=[发:wubi-j1(395047607) 好:wubi-prefix(1780000000) 女:wubi-prefix(1120000000) 即:wubi-prefix(786000000) 如:wubi-prefix(638000000) 群:wubi-prefix(606000000) 那:wubi-prefix(500000000) 建:wubi-prefix(425000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 5 t=4010 key 'b'
+   st buf="vb" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="vb" cands=[好:wubi-j2(308909363) 她:wubi-prefix(340000000) 婀:wubi-prefix(1300000) 恏:wubi-prefix(784000) 嫷:wubi-prefix(402000) 媸:wubi-prefix(74700) 娵:wubi-prefix(64500) 邚:wubi-prefix(24500)] page=0 size=8 total=27 prev=false next=true
+   effect -
+ 6 t=4010 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="好"
+   out consumed=true beep=false commit="好"(raw="vb",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="好" code=Some("vbg") pinyin=Some("hao") from_pinyin=0 now=4010
+ 7 t=4020 key 'n'
+   st buf="n" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="好"
+   out consumed=true beep=false commit=- comp="n" cands=[民:wubi-j1(103051753) 发:wubi-prefix(1140000000) 性:wubi-prefix(977000000) 已:wubi-prefix(889000000) 以:wubi-prefix(884000000) 局:wubi-prefix(648000000) 买:wubi-prefix(627000000) 心:wubi-prefix(610000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 8 t=4020 key 'i'
+   st buf="ni" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="好"
+   out consumed=true beep=false commit=- comp="ni" cands=[悄:wubi-j2(11194978) 你:pinyin-mixed(973550) 尿:wubi-prefix(29300000) 屑:wubi-prefix(11900000) 恍:wubi-prefix(6670000) 犀:wubi-prefix(4770000)] page=0 size=8 total=6 prev=false next=false
+   effect -
+ 9 t=4020 key 'h'
+   st buf="nih" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="好"
+   out consumed=true beep=false commit=- comp="nih" cands=[𢽜:wubi-prefix(0)] page=0 size=8 total=1 prev=false next=false
+   effect -
+10 t=4020 key 'a'
+   st buf="niha" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="好"
+   out consumed=true beep=true commit=- comp="niha" cands=[] page=0 size=8 total=0 prev=false next=false
+   effect -
+11 t=4020 key 'o'
+   st buf="nihao" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="好"
+   out consumed=true beep=false commit=- comp="nihao" cands=[你好:pinyin-full(20728)] page=0 size=8 total=1 prev=false next=false
+   effect -
+12 t=4020 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit="你好"(raw="nihao",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="你好" code=Some("wqvb") pinyin=Some("ni'hao") from_pinyin=1 now=4020
+13 t=4030 key 'k'
+   st buf="k" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="k" cands=[中:wubi-j1(563673763) 号:wubi-prefix(1480000000) 吗:wubi-prefix(959000000) 只:wubi-prefix(776000000) 路:wubi-prefix(755000000) 听:wubi-prefix(664000000) 吧:wubi-prefix(645000000) 器:wubi-prefix(615000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+14 t=4030 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="中"
+   out consumed=true beep=false commit="中"(raw="k",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="中" code=Some("khk") pinyin=Some("zhong") from_pinyin=0 now=4030
+15 t=4040 key 'l'
+   st buf="l" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="中"
+   out consumed=true beep=false commit=- comp="l" cands=[国:wubi-j1(410863159) 回:wubi-prefix(1380000000) 转:wubi-prefix(985000000) 图:wubi-prefix(941000000) 四:wubi-prefix(917000000) 加:wubi-prefix(911000000) 车:wubi-prefix(844000000) 力:wubi-prefix(726000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+16 t=4040 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="中国"
+   out consumed=true beep=false commit="国"(raw="l",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="国" code=Some("lgyi") pinyin=Some("guo") from_pinyin=0 now=4040
+   effect auto_phrase text="中国" code="khlg" pinyin="zhong'guo" weight=1 now=4040 written=1
+  lexicon entries:
+    "中" code="khk" pinyin="zhong" weight=1 flags=1 at=4030
+    "中国" code="khlg" pinyin="zhong'guo" weight=1 flags=2 at=4040
+    "你" code="wqiy" pinyin="ni" weight=1 flags=1 at=4000
+    "你好" code="wqvb" pinyin="ni'hao" weight=1 flags=4 at=4020
+    "国" code="lgyi" pinyin="guo" weight=1 flags=1 at=4040
+    "好" code="vbg" pinyin="hao" weight=1 flags=1 at=4010
+  lexicon tombstones:
+    (none)
+
+# scenario auto_phrase_duplicate_and_tombstone | config: auto_phrase=true | events=11
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+ 0 t=5000 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="w" cands=[人:wubi-j1(1002212710) 您:wubi-prefix(3090000000) 你:wubi-prefix(1490000000) 个:wubi-prefix(1460000000) 全:wubi-prefix(1320000000) 分:wubi-prefix(1310000000) 会:wubi-prefix(1300000000) 位:wubi-prefix(1270000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 1 t=5000 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="wq" cands=[你:wubi-j2(597727619) 您:wubi-prefix(3090000000) 低:wubi-prefix(699000000) 像:wubi-prefix(690000000) 爸:wubi-prefix(78000000) 父:wubi-prefix(67500000) 爹:wubi-prefix(28300000) 傑:wubi-prefix(21900000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 2 t=5000 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="你"
+   out consumed=true beep=false commit="你"(raw="wq",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="你" code=Some("wqiy") pinyin=Some("ni") from_pinyin=0 now=5000
+ 3 t=5010 key 'v'
+   st buf="v" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="你"
+   out consumed=true beep=false commit=- comp="v" cands=[发:wubi-j1(395047607) 好:wubi-prefix(1780000000) 女:wubi-prefix(1120000000) 即:wubi-prefix(786000000) 如:wubi-prefix(638000000) 群:wubi-prefix(606000000) 那:wubi-prefix(500000000) 建:wubi-prefix(425000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 4 t=5010 key 'b'
+   st buf="vb" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="你"
+   out consumed=true beep=false commit=- comp="vb" cands=[好:wubi-j2(308909363) 她:wubi-prefix(340000000) 婀:wubi-prefix(1300000) 恏:wubi-prefix(784000) 嫷:wubi-prefix(402000) 媸:wubi-prefix(74700) 娵:wubi-prefix(64500) 邚:wubi-prefix(24500)] page=0 size=8 total=27 prev=false next=true
+   effect -
+ 5 t=5010 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="你好"
+   out consumed=true beep=false commit="好"(raw="vb",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="好" code=Some("vbg") pinyin=Some("hao") from_pinyin=0 now=5010
+   effect auto_phrase text="你好" code="wqvb" pinyin="ni'hao" weight=1 now=5010 written=0
+ 6 t=5050 focus_lost
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=false beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect -
+ 7 t=5100 key 'k'
+   st buf="k" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="k" cands=[中:wubi-j1(563673763) 号:wubi-prefix(1480000000) 吗:wubi-prefix(959000000) 只:wubi-prefix(776000000) 路:wubi-prefix(755000000) 听:wubi-prefix(664000000) 吧:wubi-prefix(645000000) 器:wubi-prefix(615000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 8 t=5100 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="中"
+   out consumed=true beep=false commit="中"(raw="k",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="中" code=Some("khk") pinyin=Some("zhong") from_pinyin=0 now=5100
+ 9 t=5110 key 'l'
+   st buf="l" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="中"
+   out consumed=true beep=false commit=- comp="l" cands=[国:wubi-j1(410863159) 回:wubi-prefix(1380000000) 转:wubi-prefix(985000000) 图:wubi-prefix(941000000) 四:wubi-prefix(917000000) 加:wubi-prefix(911000000) 车:wubi-prefix(844000000) 力:wubi-prefix(726000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+10 t=5110 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap="中国"
+   out consumed=true beep=false commit="国"(raw="l",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="国" code=Some("lgyi") pinyin=Some("guo") from_pinyin=0 now=5110
+   effect auto_phrase text="中国" code="khlg" pinyin="zhong'guo" weight=1 now=5110 written=0
+  lexicon entries:
+    "中" code="khk" pinyin="zhong" weight=1 flags=1 at=5100
+    "你" code="wqiy" pinyin="ni" weight=1 flags=1 at=5000
+    "你好" code="wqvb" pinyin="ni'hao" weight=1 flags=2 at=0
+    "国" code="lgyi" pinyin="guo" weight=1 flags=1 at=5110
+    "好" code="vbg" pinyin="hao" weight=1 flags=1 at=5010
+  lexicon tombstones:
+    "中国" code="khlg" at=0
+
+# scenario auto_phrase_disabled | config: default (auto_phrase=false) | events=6
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+ 0 t=6000 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="w" cands=[人:wubi-j1(1002212710) 您:wubi-prefix(3090000000) 你:wubi-prefix(1490000000) 个:wubi-prefix(1460000000) 全:wubi-prefix(1320000000) 分:wubi-prefix(1310000000) 会:wubi-prefix(1300000000) 位:wubi-prefix(1270000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 1 t=6000 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="wq" cands=[你:wubi-j2(597727619) 您:wubi-prefix(3090000000) 低:wubi-prefix(699000000) 像:wubi-prefix(690000000) 爸:wubi-prefix(78000000) 父:wubi-prefix(67500000) 爹:wubi-prefix(28300000) 傑:wubi-prefix(21900000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 2 t=6000 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit="你"(raw="wq",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="你" code=Some("wqiy") pinyin=Some("ni") from_pinyin=0 now=6000
+ 3 t=6000 key 'v'
+   st buf="v" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="v" cands=[发:wubi-j1(395047607) 好:wubi-prefix(1780000000) 女:wubi-prefix(1120000000) 即:wubi-prefix(786000000) 如:wubi-prefix(638000000) 群:wubi-prefix(606000000) 那:wubi-prefix(500000000) 建:wubi-prefix(425000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 4 t=6000 key 'b'
+   st buf="vb" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="vb" cands=[好:wubi-j2(308909363) 她:wubi-prefix(340000000) 婀:wubi-prefix(1300000) 恏:wubi-prefix(784000) 嫷:wubi-prefix(402000) 媸:wubi-prefix(74700) 娵:wubi-prefix(64500) 邚:wubi-prefix(24500)] page=0 size=8 total=27 prev=false next=true
+   effect -
+ 5 t=6000 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit="好"(raw="vb",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="好" code=Some("vbg") pinyin=Some("hao") from_pinyin=0 now=6000
+  lexicon entries:
+    "你" code="wqiy" pinyin="ni" weight=1 flags=1 at=6000
+    "好" code="vbg" pinyin="hao" weight=1 flags=1 at=6000
+  lexicon tombstones:
+    (none)
+
+# scenario punctuation_auto_commit_pair_candidates | config: default | events=11
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+ 0 t=7000 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="w" cands=[人:wubi-j1(1002212710) 您:wubi-prefix(3090000000) 你:wubi-prefix(1490000000) 个:wubi-prefix(1460000000) 全:wubi-prefix(1320000000) 分:wubi-prefix(1310000000) 会:wubi-prefix(1300000000) 位:wubi-prefix(1270000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 1 t=7000 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="wq" cands=[你:wubi-j2(597727619) 您:wubi-prefix(3090000000) 低:wubi-prefix(699000000) 像:wubi-prefix(690000000) 爸:wubi-prefix(78000000) 父:wubi-prefix(67500000) 爹:wubi-prefix(28300000) 傑:wubi-prefix(21900000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 2 t=7000 key ','
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit="你，"(raw="wq",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect -
+ 3 t=7000 key 'a'
+   st buf="a" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="a" cands=[工:wubi-j1(99454797) 区:wubi-prefix(1730000000) 或:wubi-prefix(1250000000) 其:wubi-prefix(1150000000) 花:wubi-prefix(598000000) 项:wubi-prefix(494000000) 节:wubi-prefix(461000000) 式:wubi-prefix(429000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 4 t=7000 key '('
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit="工（）"(raw="a",back=1) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect -
+ 5 t=7000 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="w" cands=[人:wubi-j1(1002212710) 您:wubi-prefix(3090000000) 你:wubi-prefix(1490000000) 个:wubi-prefix(1460000000) 全:wubi-prefix(1320000000) 分:wubi-prefix(1310000000) 会:wubi-prefix(1300000000) 位:wubi-prefix(1270000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 6 t=7000 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="wq" cands=[你:wubi-j2(597727619) 您:wubi-prefix(3090000000) 低:wubi-prefix(699000000) 像:wubi-prefix(690000000) 爸:wubi-prefix(78000000) 父:wubi-prefix(67500000) 爹:wubi-prefix(28300000) 傑:wubi-prefix(21900000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 7 t=7000 key ';'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit="您"(raw="wq",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="您" code=Some("wqin") pinyin=Some("nin") from_pinyin=0 now=7000
+ 8 t=7000 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="w" cands=[人:wubi-j1(1002212710) 您:wubi-prefix(3090000024) 你:wubi-prefix(1490000000) 个:wubi-prefix(1460000000) 全:wubi-prefix(1320000000) 分:wubi-prefix(1310000000) 会:wubi-prefix(1300000000) 位:wubi-prefix(1270000000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+ 9 t=7000 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit=- comp="wq" cands=[你:wubi-j2(597727619) 您:wubi-prefix(3090000024) 低:wubi-prefix(699000000) 像:wubi-prefix(690000000) 爸:wubi-prefix(78000000) 父:wubi-prefix(67500000) 爹:wubi-prefix(28300000) 傑:wubi-prefix(21900000)] page=0 size=8 total=100 prev=false next=true
+   effect -
+10 t=7000 key '\''
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0 ap=""
+   out consumed=true beep=false commit="低"(raw="wq",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false
+   effect learned text="低" code=Some("wqay") pinyin=Some("di") from_pinyin=0 now=7000
+  lexicon entries:
+    "低" code="wqay" pinyin="di" weight=1 flags=1 at=7000
+    "您" code="wqin" pinyin="nin" weight=1 flags=1 at=7000
+  lexicon tombstones:
+    (none)

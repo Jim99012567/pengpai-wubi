@@ -1,0 +1,13 @@
+# 目标产物与构建缓存
+/target/
+
+# 本机私有样本（仅本机测试，不提交、不随包分发）
+/fixtures/
+
+# 构建产物汇总
+/dist/
+*.old
+
+# 本机 MSVC/Windows SDK 路径覆盖（机器相关；标准 VS Build Tools 环境不需要；模板见 .cargo/config.toml.example）
+/.cargo/config.toml
+/.cargo/config

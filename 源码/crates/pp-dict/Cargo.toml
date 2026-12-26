@@ -1,0 +1,14 @@
+[package]
+name = "pp-dict"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+memmap2.workspace = true
+crc32fast.workspace = true
+# 仅用于实现 pp_core::PinyinLookup（PppyDict/PppyView 适配给混输引擎）；pp-core 反向不依赖 pp-dict。
+pp-core.workspace = true
+
+[lints]
+workspace = true

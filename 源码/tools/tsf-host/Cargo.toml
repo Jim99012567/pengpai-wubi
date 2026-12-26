@@ -1,0 +1,23 @@
+[package]
+name = "tsf-host"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[[bin]]
+name = "tsf-host"
+path = "src/main.rs"
+
+[dependencies]
+pp-core.workspace = true
+pp-dict.workspace = true
+pp-installer.workspace = true
+pp-ui.workspace = true
+# T0.6b：--host webview2（Chromium/Edge WebView2 宿主）。仅测试宿主使用，不进发布 DLL；
+# webview2-com-sys 静态链接 WebView2LoaderStatic.lib，运行期只需系统已装 WebView2 Runtime（不额外分发 DLL）。
+webview2-com = "0.39.1"
+windows.workspace = true
+windows-core.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "policy": "Only explicit allow-list entries are permitted. Empty list means the full audit baseline has zero accepted findings at the recorded thresholds; any new finding or stale entry fails the gate. Threshold changes require review and updating ../docs/candidate-visibility-rules.md (repository root docs).",
+  "thresholds": {
+    "pages": 3,
+    "page_size": 8,
+    "top": 8,
+    "word_top": 2,
+    "wubi_top": 5,
+    "word_keys": 500,
+    "wubi_codes": 500
+  },
+  "allowed": []
+}

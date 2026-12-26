@@ -1,0 +1,6 @@
+[toolchain]
+# 不使用 nightly；具体版本见 docs/toolchain.md（stable = 1.100.1）。
+channel = "stable"
+components = ["rustfmt", "clippy"]
+targets = ["x86_64-pc-windows-msvc", "i686-pc-windows-msvc"]
+profile = "minimal"

@@ -1,0 +1,26 @@
+[package]
+name = "pp-tsf"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+# 产物为 pp_tsf.dll（避免 non_snake_case 告警）；构建/打包脚本（T0.2 起）负责输出为 PengPaiTSF.dll。
+[lib]
+name = "pp_tsf"
+crate-type = ["cdylib"]
+
+[features]
+default = []
+# 仅测试/开发构建：允许 PP_* 环境覆盖、临时 trace 开关；发布 DLL 默认关闭（L-13）。
+test-overrides = []
+
+[dependencies]
+pp-core.workspace = true
+pp-dict.workspace = true
+pp-ui.workspace = true
+pp-installer.workspace = true
+windows.workspace = true
+windows-core.workspace = true
+
+[lints]
+workspace = true

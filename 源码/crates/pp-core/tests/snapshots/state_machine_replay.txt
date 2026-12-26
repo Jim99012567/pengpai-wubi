@@ -1,0 +1,545 @@
+# T1.5 状态机回放快照（自动生成；勿手改——用 PP_BLESS=1 重新生成并审查 diff）
+# 格式：每步 3 行 = 事件 / 新状态 / 输出；mode=六个模式位(cn mp cp fw tr tp)
+
+# scenario idle_english_passthrough | config: default | events=9
+  init st buf="" page=0 cn=0 cp=1 fw=0 tr=0 ld=0
+ 0 key 'a'
+   st buf="" page=0 cn=0 cp=1 fw=0 tr=0 ld=0
+   out consumed=false beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=011000
+ 1 key '1'
+   st buf="" page=0 cn=0 cp=1 fw=0 tr=0 ld=1
+   out consumed=false beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=011000
+ 2 key ','
+   st buf="" page=0 cn=0 cp=1 fw=0 tr=0 ld=0
+   out consumed=false beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=011000
+ 3 key space
+   st buf="" page=0 cn=0 cp=1 fw=0 tr=0 ld=0
+   out consumed=false beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=011000
+ 4 key enter
+   st buf="" page=0 cn=0 cp=1 fw=0 tr=0 ld=0
+   out consumed=false beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=011000
+ 5 key esc
+   st buf="" page=0 cn=0 cp=1 fw=0 tr=0 ld=0
+   out consumed=false beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=011000
+ 6 key back
+   st buf="" page=0 cn=0 cp=1 fw=0 tr=0 ld=0
+   out consumed=false beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=011000
+ 7 key tab
+   st buf="" page=0 cn=0 cp=1 fw=0 tr=0 ld=0
+   out consumed=false beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=011000
+ 8 key 'z'
+   st buf="" page=0 cn=0 cp=1 fw=0 tr=0 ld=0
+   out consumed=false beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=011000
+
+# scenario toggle_ctrl_left_then_wubi_commit | config: default | events=6
+  init st buf="" page=0 cn=0 cp=1 fw=0 tr=0 ld=0
+ 0 tap ctrl_left
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 1 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="w" cands=[人 您 你 个 全 分 会 位] page=0 size=8 total=100 prev=false next=true mode=111000
+ 2 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wq" cands=[你 您 低 像 爸 父 爹 傑] page=0 size=8 total=100 prev=false next=true mode=111000
+ 3 key 'i'
+   st buf="wqi" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wqi" cands=[你 您 𡯑 𠉎] page=0 size=8 total=4 prev=false next=false mode=111000
+ 4 key 'y'
+   st buf="wqiy" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wqiy" cands=[你 𠉎] page=0 size=8 total=2 prev=false next=false mode=111000
+ 5 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="你"(raw="wqiy",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+
+# scenario unique4_auto_commit | config: default | events=4
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+ 0 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="w" cands=[人 您 你 个 全 分 会 位] page=0 size=8 total=100 prev=false next=true mode=111000
+ 1 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wq" cands=[你 您 低 像 爸 父 爹 傑] page=0 size=8 total=100 prev=false next=true mode=111000
+ 2 key 'i'
+   st buf="wqi" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wqi" cands=[你 您 𡯑 𠉎] page=0 size=8 total=4 prev=false next=false mode=111000
+ 3 key 'n'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="您"(raw="wqin",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+
+# scenario unique4_disabled | config: auto_commit_unique4=false | events=5
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+ 0 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="w" cands=[人 您 你 个 全 分 会 位] page=0 size=8 total=100 prev=false next=true mode=111000
+ 1 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wq" cands=[你 您 低 像 爸 父 爹 傑] page=0 size=8 total=100 prev=false next=true mode=111000
+ 2 key 'i'
+   st buf="wqi" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wqi" cands=[你 您 𡯑 𠉎] page=0 size=8 total=4 prev=false next=false mode=111000
+ 3 key 'n'
+   st buf="wqin" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wqin" cands=[您] page=0 size=8 total=1 prev=false next=false mode=111000
+ 4 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="您"(raw="wqin",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+
+# scenario page_flip_and_digit_select | config: default | events=4
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+ 0 key 'a'
+   st buf="a" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="a" cands=[工 区 或 其 花 项 节 式] page=0 size=8 total=100 prev=false next=true mode=111000
+ 1 key '='
+   st buf="a" page=1 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="a" cands=[七 共 期 區 某 东 蓝 药] page=1 size=8 total=100 prev=true next=true mode=111000
+ 2 key '='
+   st buf="a" page=2 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="a" cands=[斯 黄 若 英 划 著 欧 世] page=2 size=8 total=100 prev=true next=true mode=111000
+ 3 key '2'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="黄"(raw="a",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+
+# scenario backspace_and_esc | config: default | events=6
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+ 0 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="w" cands=[人 您 你 个 全 分 会 位] page=0 size=8 total=100 prev=false next=true mode=111000
+ 1 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wq" cands=[你 您 低 像 爸 父 爹 傑] page=0 size=8 total=100 prev=false next=true mode=111000
+ 2 key 'i'
+   st buf="wqi" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wqi" cands=[你 您 𡯑 𠉎] page=0 size=8 total=4 prev=false next=false mode=111000
+ 3 key back
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wq" cands=[你 您 低 像 爸 父 爹 傑] page=0 size=8 total=100 prev=false next=true mode=111000
+ 4 key back
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="w" cands=[人 您 你 个 全 分 会 位] page=0 size=8 total=100 prev=false next=true mode=111000
+ 5 key esc
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+
+# scenario enter_commit_raw | config: enter_action=commit_raw | events=3
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+ 0 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="w" cands=[人 您 你 个 全 分 会 位] page=0 size=8 total=100 prev=false next=true mode=111000
+ 1 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wq" cands=[你 您 低 像 爸 父 爹 傑] page=0 size=8 total=100 prev=false next=true mode=111000
+ 2 key enter
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="wq"(raw="wq",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+
+# scenario enter_cancel | config: default | events=5
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+ 0 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="w" cands=[人 您 你 个 全 分 会 位] page=0 size=8 total=100 prev=false next=true mode=111000
+ 1 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wq" cands=[你 您 低 像 爸 父 爹 傑] page=0 size=8 total=100 prev=false next=true mode=111000
+ 2 key enter
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 3 key 'a'
+   st buf="a" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="a" cands=[工 区 或 其 花 项 节 式] page=0 size=8 total=100 prev=false next=true mode=111000
+ 4 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="工"(raw="a",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+
+# scenario punct_auto_commit_and_pair | config: default | events=8
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+ 0 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="w" cands=[人 您 你 个 全 分 会 位] page=0 size=8 total=100 prev=false next=true mode=111000
+ 1 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wq" cands=[你 您 低 像 爸 父 爹 傑] page=0 size=8 total=100 prev=false next=true mode=111000
+ 2 key ','
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="你，"(raw="wq",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 3 key 'a'
+   st buf="a" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="a" cands=[工 区 或 其 花 项 节 式] page=0 size=8 total=100 prev=false next=true mode=111000
+ 4 key '('
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="工（）"(raw="a",back=1) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 5 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="w" cands=[人 您 你 个 全 分 会 位] page=0 size=8 total=100 prev=false next=true mode=111000
+ 6 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wq" cands=[你 您 低 像 爸 父 爹 傑] page=0 size=8 total=100 prev=false next=true mode=111000
+ 7 key esc
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+
+# scenario idle_punctuation_row | config: default | events=27
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+ 0 key ','
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="，"(raw="",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 1 key '.'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="。"(raw="",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 2 key ';'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="；"(raw="",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 3 key ':'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="："(raw="",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 4 key '\''
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="‘’"(raw="",back=1) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 5 key '"'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="“”"(raw="",back=1) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 6 key '?'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="？"(raw="",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 7 key '!'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="！"(raw="",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 8 key '('
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="（）"(raw="",back=1) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 9 key ')'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="）"(raw="",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+10 key '['
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="【】"(raw="",back=1) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+11 key ']'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="】"(raw="",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+12 key '{'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="{}"(raw="",back=1) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+13 key '}'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="}"(raw="",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+14 key '<'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="《》"(raw="",back=1) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+15 key '>'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="》"(raw="",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+16 key '\\'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="、"(raw="",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+17 key '/'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="、"(raw="",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+18 key '`'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="·"(raw="",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+19 key '_'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="——"(raw="",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+20 key '^'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="……"(raw="",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+21 key '$'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="￥"(raw="",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+22 key '@'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=false beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+23 key '-'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=false beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+24 key '='
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=false beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+25 key '+'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=false beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+26 key '~'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=false beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+
+# scenario digit_period_dot | config: default | events=4
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+ 0 key '1'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=1
+   out consumed=false beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 1 key '.'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="."(raw="",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 2 key '2'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=1
+   out consumed=false beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 3 key ','
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="，"(raw="",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+
+# scenario toggle_punct_chord | config: default | events=5
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+ 0 key ','
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="，"(raw="",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 1 key Ctrl+'.'
+   st buf="" page=0 cn=1 cp=0 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=110000
+ 2 key ','
+   st buf="" page=0 cn=1 cp=0 fw=0 tr=0 ld=0
+   out consumed=false beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=110000
+ 3 key Ctrl+'.'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 4 key '.'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="。"(raw="",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+
+# scenario full_width_modes | config: full_width=true | events=8
+  init st buf="" page=0 cn=1 cp=1 fw=1 tr=0 ld=0
+ 0 key ','
+   st buf="" page=0 cn=1 cp=1 fw=1 tr=0 ld=0
+   out consumed=true beep=false commit="，"(raw="",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111100
+ 1 key '@'
+   st buf="" page=0 cn=1 cp=1 fw=1 tr=0 ld=0
+   out consumed=true beep=false commit="＠"(raw="",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111100
+ 2 key space
+   st buf="" page=0 cn=1 cp=1 fw=1 tr=0 ld=0
+   out consumed=true beep=false commit="\u{3000}"(raw="",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111100
+ 3 toggle_punct
+   st buf="" page=0 cn=1 cp=0 fw=1 tr=0 ld=0
+   out consumed=true beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=110100
+ 4 key ','
+   st buf="" page=0 cn=1 cp=0 fw=1 tr=0 ld=0
+   out consumed=true beep=false commit="，"(raw="",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=110100
+ 5 toggle_full_width
+   st buf="" page=0 cn=1 cp=0 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=110000
+ 6 key space
+   st buf="" page=0 cn=1 cp=0 fw=0 tr=0 ld=0
+   out consumed=false beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=110000
+ 7 key ','
+   st buf="" page=0 cn=1 cp=0 fw=0 tr=0 ld=0
+   out consumed=false beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=110000
+
+# scenario no_match_default | config: z_wildcard=false | events=4
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+ 0 key 'z'
+   st buf="z" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=true commit=- comp="z" cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 1 key 'z'
+   st buf="zz" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=true commit=- comp="zz" cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 2 key back
+   st buf="z" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="z" cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 3 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="z"(raw="z",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+
+# scenario no_match_cancel_on_empty | config: z_wildcard=false; cancel_on_empty=true | events=3
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+ 0 key 'z'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=true commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 1 key back
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=false beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 2 key 'a'
+   st buf="a" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="a" cands=[工 区 或 其 花 项 节 式] page=0 size=8 total=100 prev=false next=true mode=111000
+
+# scenario z_wildcard_and_overflow | config: default | events=5
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+ 0 key 'z'
+   st buf="z" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="z" cands=[的 一 是 了 在 人 上 中] page=0 size=8 total=100 prev=false next=true mode=111000
+ 1 key 'z'
+   st buf="zz" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="zz" cands=[不 他 这 个 来 到 说 你] page=0 size=8 total=100 prev=false next=true mode=111000
+ 2 key 'z'
+   st buf="zzz" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=true commit=- comp="zzz" cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 3 key back
+   st buf="zz" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="zz" cands=[不 他 这 个 来 到 说 你] page=0 size=8 total=100 prev=false next=true mode=111000
+ 4 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="不"(raw="zz",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+
+# scenario fifth_ignored_default | config: default | events=6
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+ 0 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="w" cands=[人 您 你 个 全 分 会 位] page=0 size=8 total=100 prev=false next=true mode=111000
+ 1 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wq" cands=[你 您 低 像 爸 父 爹 傑] page=0 size=8 total=100 prev=false next=true mode=111000
+ 2 key 'i'
+   st buf="wqi" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wqi" cands=[你 您 𡯑 𠉎] page=0 size=8 total=4 prev=false next=false mode=111000
+ 3 key 'y'
+   st buf="wqiy" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wqiy" cands=[你 𠉎] page=0 size=8 total=2 prev=false next=false mode=111000
+ 4 key 'a'
+   st buf="wqiy" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=true commit=- comp="wqiy" cands=[你 𠉎] page=0 size=8 total=2 prev=false next=false mode=111000
+ 5 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="你"(raw="wqiy",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+
+# scenario fifth_commits_first | config: fifth_commits_first=true | events=6
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+ 0 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="w" cands=[人 您 你 个 全 分 会 位] page=0 size=8 total=100 prev=false next=true mode=111000
+ 1 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wq" cands=[你 您 低 像 爸 父 爹 傑] page=0 size=8 total=100 prev=false next=true mode=111000
+ 2 key 'i'
+   st buf="wqi" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wqi" cands=[你 您 𡯑 𠉎] page=0 size=8 total=4 prev=false next=false mode=111000
+ 3 key 'y'
+   st buf="wqiy" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wqiy" cands=[你 𠉎] page=0 size=8 total=2 prev=false next=false mode=111000
+ 4 key 'a'
+   st buf="a" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="你"(raw="wqiy",back=0) comp="a" cands=[工 区 或 其 花 项 节 式] page=0 size=8 total=100 prev=false next=true mode=111000
+ 5 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="工"(raw="a",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+
+# scenario cand2_cand3_keys | config: default | events=12
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+ 0 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="w" cands=[人 您 你 个 全 分 会 位] page=0 size=8 total=100 prev=false next=true mode=111000
+ 1 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wq" cands=[你 您 低 像 爸 父 爹 傑] page=0 size=8 total=100 prev=false next=true mode=111000
+ 2 key ';'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="您"(raw="wq",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 3 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="w" cands=[人 您 你 个 全 分 会 位] page=0 size=8 total=100 prev=false next=true mode=111000
+ 4 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wq" cands=[你 您 低 像 爸 父 爹 傑] page=0 size=8 total=100 prev=false next=true mode=111000
+ 5 key '\''
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="低"(raw="wq",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 6 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="w" cands=[人 您 你 个 全 分 会 位] page=0 size=8 total=100 prev=false next=true mode=111000
+ 7 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wq" cands=[你 您 低 像 爸 父 爹 傑] page=0 size=8 total=100 prev=false next=true mode=111000
+ 8 key 'i'
+   st buf="wqi" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wqi" cands=[你 您 𡯑 𠉎] page=0 size=8 total=4 prev=false next=false mode=111000
+ 9 key 'y'
+   st buf="wqiy" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wqiy" cands=[你 𠉎] page=0 size=8 total=2 prev=false next=false mode=111000
+10 key '\''
+   st buf="wqiy" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=true commit=- comp="wqiy" cands=[你 𠉎] page=0 size=8 total=2 prev=false next=false mode=111000
+11 key ';'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="𠉎"(raw="wqiy",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+
+# scenario page_keys_custom_comma_period | config: page_prev=, page_next=. | events=5
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+ 0 key 'a'
+   st buf="a" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="a" cands=[工 区 或 其 花 项 节 式] page=0 size=8 total=100 prev=false next=true mode=111000
+ 1 key '.'
+   st buf="a" page=1 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="a" cands=[七 共 期 區 某 东 蓝 药] page=1 size=8 total=100 prev=true next=true mode=111000
+ 2 key '.'
+   st buf="a" page=2 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="a" cands=[斯 黄 若 英 划 著 欧 世] page=2 size=8 total=100 prev=true next=true mode=111000
+ 3 key ','
+   st buf="a" page=1 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="a" cands=[七 共 期 區 某 东 蓝 药] page=1 size=8 total=100 prev=true next=true mode=111000
+ 4 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="七"(raw="a",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+
+# scenario tab_commit_raw | config: default | events=5
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+ 0 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="w" cands=[人 您 你 个 全 分 会 位] page=0 size=8 total=100 prev=false next=true mode=111000
+ 1 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wq" cands=[你 您 低 像 爸 父 爹 傑] page=0 size=8 total=100 prev=false next=true mode=111000
+ 2 key tab
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="wq"(raw="wq",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 3 key 'a'
+   st buf="a" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="a" cands=[工 区 或 其 花 项 节 式] page=0 size=8 total=100 prev=false next=true mode=111000
+ 4 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="工"(raw="a",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+
+# scenario modifier_shift_single | config: toggle_mode_key=shift_single | events=6
+  init st buf="" page=0 cn=0 cp=1 fw=0 tr=0 ld=0
+ 0 tap shift_left
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 1 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="w" cands=[人 您 你 个 全 分 会 位] page=0 size=8 total=100 prev=false next=true mode=111000
+ 2 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wq" cands=[你 您 低 像 爸 父 爹 傑] page=0 size=8 total=100 prev=false next=true mode=111000
+ 3 tap shift_right
+   st buf="" page=0 cn=0 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="你"(raw="wq",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=011000
+ 4 key 'w'
+   st buf="" page=0 cn=0 cp=1 fw=0 tr=0 ld=0
+   out consumed=false beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=011000
+ 5 tap ctrl_left
+   st buf="" page=0 cn=0 cp=1 fw=0 tr=0 ld=0
+   out consumed=false beep=false commit=- comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=011000
+
+# scenario focus_lost_commits | config: default | events=4
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+ 0 key 'w'
+   st buf="w" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="w" cands=[人 您 你 个 全 分 会 位] page=0 size=8 total=100 prev=false next=true mode=111000
+ 1 key 'q'
+   st buf="wq" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="wq" cands=[你 您 低 像 爸 父 爹 傑] page=0 size=8 total=100 prev=false next=true mode=111000
+ 2 focus_lost
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="你"(raw="wq",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000
+ 3 key 'a'
+   st buf="a" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="a" cands=[工 区 或 其 花 项 节 式] page=0 size=8 total=100 prev=false next=true mode=111000
+
+# scenario candidate_count_3 | config: candidate.count=3 | events=4
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+ 0 key 'a'
+   st buf="a" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="a" cands=[工 区 或] page=0 size=3 total=100 prev=false next=true mode=111000
+ 1 key '='
+   st buf="a" page=1 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="a" cands=[其 花 项] page=1 size=3 total=100 prev=true next=true mode=111000
+ 2 key '2'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="花"(raw="a",back=0) comp=- cands=[] page=0 size=3 total=0 prev=false next=false mode=111000
+ 3 key '9'
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=1
+   out consumed=false beep=false commit=- comp=- cands=[] page=0 size=3 total=0 prev=false next=false mode=111000
+
+# scenario chinese_initial_config | config: initial_mode=chinese | events=2
+  init st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+ 0 key 'a'
+   st buf="a" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit=- comp="a" cands=[工 区 或 其 花 项 节 式] page=0 size=8 total=100 prev=false next=true mode=111000
+ 1 key space
+   st buf="" page=0 cn=1 cp=1 fw=0 tr=0 ld=0
+   out consumed=true beep=false commit="工"(raw="a",back=0) comp=- cands=[] page=0 size=8 total=0 prev=false next=false mode=111000

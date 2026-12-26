@@ -1,0 +1,29 @@
+[package]
+name = "pp-dict-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+
+[dependencies.pp-dict]
+path = "../crates/pp-dict"
+
+# 独立于主 workspace（根 Cargo.toml 已 exclude = ["fuzz"]），需 nightly + cargo-fuzz 运行。
+[[bin]]
+name = "parse_ppwb"
+path = "fuzz_targets/parse_ppwb.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "parse_pppy"
+path = "fuzz_targets/parse_pppy.rs"
+test = false
+doc = false
+bench = false

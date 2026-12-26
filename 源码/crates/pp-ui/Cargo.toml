@@ -1,0 +1,13 @@
+[package]
+name = "pp-ui"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+pp-core.workspace = true
+windows.workspace = true
+windows-numerics.workspace = true
+
+[lints]
+workspace = true

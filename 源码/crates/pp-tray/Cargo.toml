@@ -1,0 +1,15 @@
+[package]
+name = "pp-tray"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[[bin]]
+name = "PengPaiTray"
+path = "src/main.rs"
+
+[dependencies]
+windows.workspace = true
+
+[lints]
+workspace = true

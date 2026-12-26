@@ -1,0 +1,127 @@
+# 鹏派五笔（PengPai Wubi）
+
+Windows 10/11 的 86 版五笔输入法，使用 Rust 编写，以 TSF 文本服务方式同时提供 x64 与 x86 支持。项目包含五笔拼音混输、自绘候选窗、状态栏、托盘、造词面板、设置程序、词库管理与安装器。
+
+- 当前版本：**1.0.0**
+- 开源许可证：[GPL-3.0-only](LICENSE)
+- 项目仓库：<https://gitee.com/coolglay/pengpai-wubi>
+- 更新日志：[源码/CHANGELOG.md](源码/CHANGELOG.md)
+- 参与贡献：[CONTRIBUTING.md](CONTRIBUTING.md)
+- 隐私说明：[PRIVACY.md](PRIVACY.md) · 安全报告：[SECURITY.md](SECURITY.md)
+
+> 本仓库当前托管于 Gitee。Windows 10 为目标兼容平台，但 1.0.0 的完整实测环境为 Windows 11 x64；详见「已知限制」。
+
+## 功能特性
+
+- **五笔 86**：全码、一至三级简码、四码词组、Z 万能键；使用开放许可的 rime-wubi 字表，并按五笔规则从开放拼音词表生成词组表。
+- **五笔拼音混输**：输入五笔短码时同时给出五笔与全拼/简拼/单字候选；支持 `'` 分隔音节与 32 字符缓冲；可通过设置关闭混输回到纯五笔。
+- **候选与选词**：数字键选词、`-`/`=` 翻页、`;`/`'` 二/三候选、退格改码、Esc 取消、可配置的回车行为与四码首选上屏。
+- **动态调频**：按「累计选中次数优先、最近使用次之」排序；五笔/混输等模式分别学习，重启与跨进程合并后保留；可在设置中关闭。
+- **造词面板**：`Ctrl+Shift+Z` 打开，支持混输选字、自动生成五笔与拼音编码、手动修改编码、保存前查重。
+- **输入状态与标点**：中英切换、中英标点、全/半角切换、CapsLock 字母直通、中文标点自动配对等。
+- **界面**：无激活候选窗、可拖动并记忆位置的候选窗与状态栏、软键盘、语言栏菜单、系统托盘图标。
+- **设置与词库**：五页设置程序；用户词库学习、合并、导出、清空与自定义列表；支持导入通用文本词库。
+- **本地数据**：配置、用户词库与最近使用记录保存在当前用户目录，不修改系统输入法之外的其他设置。
+
+## 当前版本的数据与隐私
+
+1.0.0 是本地离线输入法：**无需注册或登录，不包含广告、遥测、云同步或自动更新模块**。配置、用户词库与最近使用记录默认保存在：
+
+```text
+%APPDATA%\PengPaiWubi
+```
+
+卸载时默认保留用户数据，只有显式使用清理选项才会删除。完整说明见 [PRIVACY.md](PRIVACY.md)。
+
+## 系统要求
+
+| 项 | 说明 |
+|---|---|
+| 系统 | Windows 11 x64（1.0.0 实测）；Windows 10 22H2 为兼容目标，未单独做完整实测 |
+| 架构 | x64 与 x86（WOW64）；x64 系统同时安装两套 TSF DLL |
+| 权限 | 安装/注册输入法需要管理员权限；日常输入不需要管理员 |
+| 运行时 | 不依赖额外运行库或网络 |
+| 处理器 | 建议支持 SSE4.2（无则自动使用兼容 CRC 回退，功能一致） |
+
+## 安装与卸载
+
+仓库不提交编译产物与安装包；可从源码构建，或使用项目 Releases 中提供的校验过的发行物（若尚未提供，请以源码构建为准）。
+
+- **安装包**：Inno Setup 编译产物，默认安装到 `%ProgramFiles%\PengPaiWubi`，写入 TSF COM/注册表并向当前用户注册键盘布局。
+- **便携/暂存目录**：运行目录内的 `pengpai-installer.exe install`（管理员），或用 `--source`、`--dest` 指定目录。
+- **卸载**：系统「应用和功能」、开始菜单卸载项，或 `pengpai-installer.exe uninstall`；默认保留 `%APPDATA%\PengPaiWubi` 中的用户数据（`--purge-user` 可一并清理）。
+- **升级**：安装器会替换程序文件并重新注册；已被其它进程载入的旧版 DLL 需对应应用重启或重新登录后才能生效，无需重启电脑。
+- **代码签名**：1.0.0 未使用商业代码签名证书，Windows 可能显示未知发布者提示；请核对发行页公布的 SHA-256。
+
+## 使用速查
+
+| 操作 | 默认按键 / 行为 |
+|---|---|
+| 五笔输入 | `a`–`y`；`z` 为万能键（单键 z 通配，zz 双通配） |
+| 选词 / 翻页 | 数字 `1`–`8`；`-` / `=` 翻页；`;` 第二候选、`'` 第三候选 |
+| 取消 / 原码 | Esc 取消；退格删除编码；回车行为可配置 |
+| 中/英切换 | 默认单击左 Ctrl，或语言栏/状态栏按钮 |
+| 标点 / 全半角 | `Ctrl+.` 切中英标点；`Shift+Space` 切全/半角 |
+| 混输 | 直接键入全拼、简拼或分隔音节（如 `xi'an`） |
+| 造词面板 | `Ctrl+Shift+Z` 开关；Enter 保存，Tab 切换编码字段，Esc 关闭 |
+| 状态条 | `Ctrl+Shift+S` 显隐；可拖动并记忆位置；支持软键盘与设置入口 |
+| 设置 | 运行 `PengPaiSettings.exe`，或 `--page=dict` 打开词库页 |
+| 词库工具 | `ppwb-convert.exe --help` 查看 import/export/build/verify/report |
+| CapsLock | 大写锁定开启时字母与 ASCII 标点直通，关闭后恢复中文输入 |
+
+更多配置项见 [源码/README.md](源码/README.md)。
+
+## 从源码构建
+
+详细说明见 [源码/README.md](源码/README.md)。简要步骤（在 Git Bash 中执行）：
+
+```bash
+cd 源码
+cargo test --workspace
+bash scripts/check.sh
+bash installer/build-installer.sh
+```
+
+构建需要 Windows + MSVC Build Tools/SDK + Rust stable（含 `x86_64-pc-windows-msvc`、`i686-pc-windows-msvc`、rustfmt、clippy）。完整的 `check.sh` 会执行格式检查、Clippy、单元测试、双架构 release 构建、模糊测试回归与候选可见性审计。打包安装器另需 Inno Setup 6。
+
+> 构建环境、测试数据与 CI 只使用仓库内的开放数据与合成夹具，不读取真实用户词库或本机个人配置。
+
+## 目录结构
+
+```text
+README.md                 项目入口与概览
+LICENSE                   GPL-3.0-only 全文
+CONTRIBUTING.md           贡献指南
+PRIVACY.md                隐私说明
+SECURITY.md               安全报告流程
+THIRD_PARTY_NOTICES.md    第三方数据与组件许可说明
+BRANDING.md               品牌名称与标识使用说明
+源码/                     可构建的完整源码工作区
+  crates/pp-core          引擎、状态机、五笔/拼音查询、配置、标点
+  crates/pp-dict          词库格式、用户词库、导入导出、校验
+  crates/pp-ui            候选窗、状态窗、造词窗、主题与绘制
+  crates/pp-tsf           TSF 文本服务、语言栏、托盘协同、运行时
+  crates/pp-settings      设置程序与词库管理界面
+  crates/pp-tray          系统托盘程序
+  crates/pp-convert       词库转换命令行工具
+  crates/pp-installer     安装、卸载、注册与清理
+  data/                   开放五笔/拼音数据与许可证登记
+  tools/                  tsf-host、dict-builder、bench 等开发工具
+  installer/              Inno Setup 脚本与打包脚本
+  scripts/                检查、审计与端到端测试脚本
+```
+
+## 已知限制
+
+- Windows 10 22H2 为目标平台但未单独完整实测；干净虚拟机矩阵未覆盖。
+- 1.0.0 不包含账号、云备份、自动更新与多设备同步；后续若加入联网能力，将同步更新隐私说明与更新日志。
+- 未提供商业代码签名。
+- 简繁转换暂未启用（未引入可确认许可的简繁映射数据）。
+- 第三方宿主（不同版本 Windows、Office、浏览器、安全桌面等）兼容性存在差异；具体限制随版本记录在更新日志中。
+- 安装/卸载注册表与文件回滚已做自动化与隔离演练，但真实多账户提升卸载等边界场景仍需更多实机验证。
+
+## 许可证与第三方
+
+本项目源代码以 **GNU General Public License v3.0 only（GPL-3.0-only）** 发布，详见 [LICENSE](LICENSE)。第三方数据与依赖保持各自许可证，详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 与 [源码/data/LICENSES/README.md](源码/data/LICENSES/README.md)。
+
+项目名称、品牌图标与标识的使用规则见 [BRANDING.md](BRANDING.md)。

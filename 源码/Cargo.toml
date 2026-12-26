@@ -1,0 +1,76 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/pp-core",
+    "crates/pp-dict",
+    "crates/pp-tsf",
+    "crates/pp-ui",
+    "crates/pp-settings",
+    "crates/pp-tray",
+    "crates/pp-convert",
+    "crates/pp-installer",
+    "tools/tsf-host",
+    "tools/dict-builder",
+    "tools/bench",
+]
+# cargo-fuzz 目标单独成包（需 nightly/ cargo-fuzz，不参与 workspace 常规构建）
+exclude = ["fuzz"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+
+# T0.1 空壳阶段各 crate 仅声明依赖白名单、尚未引用；借用依赖时再移除本豁免。
+# （cargo 1.100 默认对未使用的 manifest 依赖发 warn，见 cargo::unused_dependencies）
+[workspace.lints.cargo]
+unused_dependencies = "allow"
+
+[workspace.dependencies]
+# 依赖白名单见 开发文档 2.2；新增依赖须先更新开发文档。
+windows = { version = "=0.62.2", default-features = false, features = [
+    "std",
+    "Win32_Foundation",
+    "Win32_Graphics_Direct2D",
+    "Win32_Graphics_Direct2D_Common",
+    "Win32_Graphics_DirectWrite",
+    "Win32_Graphics_Dxgi_Common",
+    "Win32_Graphics_Gdi",
+    "Win32_Security",
+    "Win32_System_Com",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Memory",
+    "Win32_System_Ole",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Registry",
+    "Win32_System_SystemServices",
+    "Win32_System_Threading",
+    "Win32_System_Variant",
+    "Win32_UI_Controls_Dialogs",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_Shell",
+    "Win32_UI_TextServices",
+    "Win32_UI_WindowsAndMessaging",
+] }
+# windows-core 与 windows 同版本：#[implement] 宏展开需要以 `windows_core` 名称直接可见（本就是 windows 的传递依赖）。
+windows-core = "=0.62.2"
+# Direct2D 接口签名使用 windows_numerics::Vector2；与 windows 0.62.2 配套的官方数值类型包（本就是其传递依赖）。
+windows-numerics = "=0.3.1"
+memmap2 = "0.9"
+crc32fast = "1.5"
+encoding_rs = "0.8"
+
+pp-core = { path = "crates/pp-core" }
+pp-dict = { path = "crates/pp-dict" }
+pp-ui = { path = "crates/pp-ui" }
+pp-installer = { path = "crates/pp-installer" }
+
+[profile.release]
+# T4.4：体积优先（DLL 目标 ≤1.2 MB x64 / ≤1.0 MB x86）；热键路径 P99 余量充足（见 docs/perf-final.md）。
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+# 禁止 abort：panic 必须被 FFI 边界 catch_unwind 捕获，不能带崩宿主进程。
+panic = "unwind"
+strip = "symbols"

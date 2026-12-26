@@ -1,0 +1,70 @@
+name: CI
+
+# PR/push：fmt/clippy/workspace 测试/x64+x86 release 构建 + quick 候选可见性审计。
+# 夜间（UTC 18:00 ≈ 北京时间 02:00）与手动 workflow_dispatch：额外跑 full 全量审计并上传报告。
+# 仅使用仓库公开数据与合成夹具（未指定词典时由 public data 现构 pppy）；不读取真实用户词库/recent。
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 18 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  quick:
+    name: check + quick audit (Windows)
+    if: github.event_name != 'schedule'
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Rust (stable, fmt/clippy, x64+x86 MSVC targets)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: x86_64-pc-windows-msvc, i686-pc-windows-msvc
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "源码 -> target"
+      - name: Run fmt, clippy, tests, x64/x86 builds and quick audit
+        shell: bash
+        working-directory: 源码
+        run: bash scripts/check.sh
+      - name: Upload quick audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-quick-report
+          path: 源码/target/audit/quick.json
+          if-no-files-found: warn
+
+  full-audit:
+    name: full audit (nightly/manual, Windows)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Rust (stable, x64+x86 MSVC targets)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc, i686-pc-windows-msvc
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "源码 -> target"
+      - name: Run full visibility audit
+        shell: bash
+        working-directory: 源码
+        run: bash scripts/audit.sh full
+      - name: Upload full audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-full-report
+          path: 源码/target/audit/full.json
+          if-no-files-found: warn

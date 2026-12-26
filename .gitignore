@@ -1,0 +1,5 @@
+# 本地编辑器/系统临时文件
+*.log
+*.swp
+Thumbs.db
+.DS_Store
