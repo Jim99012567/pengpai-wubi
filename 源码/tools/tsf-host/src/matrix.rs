@@ -182,8 +182,8 @@ fn cases() -> Vec<Case> {
         "punct-auto-pair",
         Target::Main,
         HOST_ALL,
-        keys("wqiy["),
-        "你【】",
+        keys("wqiy[5"),
+        "你【5】",
     ));
     v.push(case(
         "enter-cancel",

@@ -2065,6 +2065,13 @@ fn main() {
             std::process::exit(2);
         }
     };
+    // 自动配对光标修正：真实窗口宿主/矩阵（Edit/RichEdit/WebView2）走合成 VK_LEFT；
+    // store TestStore 直连自测继续走 TSF 选区回退（由 pp-tsf 的 test-overrides 开关读取）。
+    if args.host == HostKind::Store || (args.test.is_some() && !args.matrix) {
+        std::env::set_var("PP_TSF_SYNTH_LEFT", "0");
+    } else {
+        std::env::remove_var("PP_TSF_SYNTH_LEFT");
+    }
     // T2.5 候选窗渲染器自测独立于 TSF（不创建宿主窗口/不连 TSF），在 run() 之前直接执行。
     if args.test.as_deref() == Some("t25") {
         std::process::exit(t25::run_t25());

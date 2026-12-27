@@ -5,6 +5,8 @@
 //! - 词库页按钮：打开数据目录 `910`、打开用户词库 `911`；信息文本 `920`/`921`；关于文本 `930`；
 //! - T3.3 词库管理：导入路径 `940`/浏览 `941`/导入 `942`；导出路径 `943`/导出 `944`；清空 `945`；查看报告 `946`；
 //!   自定义列表 `950`/上移 `951`/下移 `952`/移除 `953`/启用停用 `954`/路径 `955`/导入自定义 `956`；
+//! - 用户词条管理窗口：入口按钮 `960`；窗口类 `PengPaiUserWordsWnd`，搜索 `971`/搜索 `972`/清空搜索 `973`/
+//!   词条表格 `974`/删除所选 `975`/新增词条 `976`/新增编码 `977`/添加 `978`/计数 `979`/关闭 `980`/消息 `981`；
 //! - 设置字段：常规 `201..220`、候选 `221..227`、按键 `231..235`（键名与 `settings::` 配置键对应）；
 //!   `input.traditional` 无合规简繁表（T3.5）→ 置灰不可交互（`field_enabled`）。
 //!
@@ -25,32 +27,40 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use windows::core::{w, PCWSTR, PWSTR};
 use windows::Win32::Foundation::{COLORREF, HINSTANCE, HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::{
-    BeginPaint, CreateFontW, CreateSolidBrush, DeleteObject, DrawTextW, EndPaint, FillRect,
-    FrameRect, GetStockObject, InvalidateRect, SelectObject, SetBkMode, SetTextColor, UpdateWindow,
-    CLEARTYPE_QUALITY, CLIP_DEFAULT_PRECIS, DEFAULT_CHARSET, DEFAULT_PITCH, DT_CENTER, DT_NOPREFIX,
-    DT_SINGLELINE, DT_VCENTER, FF_DONTCARE, FW_BOLD, FW_NORMAL, HBRUSH, HDC, HFONT, HGDIOBJ,
-    OUT_DEFAULT_PRECIS, PAINTSTRUCT, TRANSPARENT, WHITE_BRUSH,
+    BeginPaint, CreateFontW, CreatePen, CreateSolidBrush, DeleteObject, DrawTextW, EndPaint,
+    FillRect, FrameRect, GetStockObject, InvalidateRect, RoundRect, SelectObject, SetBkMode,
+    SetTextColor, UpdateWindow, CLEARTYPE_QUALITY, CLIP_DEFAULT_PRECIS, DEFAULT_CHARSET,
+    DEFAULT_PITCH, DT_CENTER, DT_NOPREFIX, DT_SINGLELINE, DT_VCENTER, FF_DONTCARE, FW_BOLD,
+    FW_NORMAL, HBRUSH, HDC, HFONT, HGDIOBJ, OUT_DEFAULT_PRECIS, PAINTSTRUCT, PS_SOLID, TRANSPARENT,
+    WHITE_BRUSH,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Controls::Dialogs::{
     GetOpenFileNameW, GetSaveFileNameW, OFN_FILEMUSTEXIST, OFN_NOCHANGEDIR, OFN_OVERWRITEPROMPT,
     OFN_PATHMUSTEXIST, OPENFILENAMEW,
 };
-use windows::Win32::UI::Controls::{DRAWITEMSTRUCT, ODS_DISABLED, ODS_SELECTED};
+use windows::Win32::UI::Controls::{
+    DRAWITEMSTRUCT, LVCFMT_LEFT, LVCF_FMT, LVCF_SUBITEM, LVCF_TEXT, LVCF_WIDTH, LVCOLUMNW,
+    LVIF_TEXT, LVIS_FOCUSED, LVIS_SELECTED, LVITEMW, LVM_DELETEALLITEMS, LVM_ENSUREVISIBLE,
+    LVM_GETNEXTITEM, LVM_INSERTCOLUMNW, LVM_INSERTITEMW, LVM_SETEXTENDEDLISTVIEWSTYLE,
+    LVM_SETITEMSTATE, LVM_SETITEMTEXTW, LVNI_SELECTED, LVS_EX_DOUBLEBUFFER, LVS_EX_FULLROWSELECT,
+    LVS_EX_GRIDLINES, ODS_DISABLED, ODS_SELECTED,
+};
 use windows::Win32::UI::HiDpi::{GetDpiForSystem, GetDpiForWindow};
 use windows::Win32::UI::Input::KeyboardAndMouse::EnableWindow;
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DestroyIcon, DestroyWindow, DispatchMessageW, GetClientRect,
     GetMessageW, GetSystemMetrics, GetWindowRect, GetWindowTextLengthW, GetWindowTextW, IsIconic,
-    IsZoomed, KillTimer, LoadCursorW, LoadImageW, PostMessageW, PostQuitMessage, RegisterClassExW,
-    SendMessageW, SetForegroundWindow, SetTimer, SetWindowPos, SetWindowTextW, ShowWindow,
-    SystemParametersInfoW, TranslateMessage, CS_HREDRAW, CS_VREDRAW, HICON, HMENU, IDC_ARROW,
-    IMAGE_ICON, LR_DEFAULTCOLOR, MSG, SM_CXICON, SM_CXSCREEN, SM_CXSMICON, SM_CYICON, SM_CYSCREEN,
-    SM_CYSMICON, SPI_GETWORKAREA, STM_SETICON, SWP_NOACTIVATE, SWP_NOZORDER, SW_HIDE, SW_SHOW,
-    WINDOW_EX_STYLE, WINDOW_STYLE, WM_CLOSE, WM_COMMAND, WM_CREATE, WM_CTLCOLORBTN,
-    WM_CTLCOLOREDIT, WM_CTLCOLORLISTBOX, WM_CTLCOLORSTATIC, WM_DESTROY, WM_DPICHANGED, WM_DRAWITEM,
-    WM_ERASEBKGND, WM_PAINT, WM_SETTINGCHANGE, WM_SIZE, WM_TIMER, WNDCLASSEXW, WS_CHILD,
-    WS_OVERLAPPEDWINDOW, WS_TABSTOP, WS_VISIBLE, WS_VSCROLL,
+    IsWindow, IsZoomed, KillTimer, LoadCursorW, LoadImageW, MessageBoxW, PostMessageW,
+    PostQuitMessage, RegisterClassExW, SendMessageW, SetForegroundWindow, SetTimer, SetWindowPos,
+    SetWindowTextW, ShowWindow, SystemParametersInfoW, TranslateMessage, CS_HREDRAW, CS_VREDRAW,
+    HICON, HMENU, IDC_ARROW, IDYES, IMAGE_ICON, LR_DEFAULTCOLOR, MB_ICONQUESTION, MB_YESNO, MSG,
+    SM_CXICON, SM_CXSCREEN, SM_CXSMICON, SM_CYICON, SM_CYSCREEN, SM_CYSMICON, SPI_GETWORKAREA,
+    STM_SETICON, SWP_NOACTIVATE, SWP_NOZORDER, SW_HIDE, SW_SHOW, WINDOW_EX_STYLE, WINDOW_STYLE,
+    WM_CLOSE, WM_COMMAND, WM_CREATE, WM_CTLCOLORBTN, WM_CTLCOLOREDIT, WM_CTLCOLORLISTBOX,
+    WM_CTLCOLORSTATIC, WM_DESTROY, WM_DPICHANGED, WM_DRAWITEM, WM_ERASEBKGND, WM_PAINT,
+    WM_SETTINGCHANGE, WM_SIZE, WM_TIMER, WNDCLASSEXW, WS_BORDER, WS_CHILD, WS_OVERLAPPEDWINDOW,
+    WS_TABSTOP, WS_VISIBLE, WS_VSCROLL,
 };
 
 pub const WINDOW_CLASS: PCWSTR = w!("PengPaiSettingsWnd");
@@ -81,9 +91,27 @@ const ID_CUSTOM_REMOVE: i32 = 953;
 const ID_CUSTOM_TOGGLE: i32 = 954;
 const ID_CUSTOM_PATH: i32 = 955;
 const ID_CUSTOM_ADD: i32 = 956;
+const ID_EXPORT_PPWB: i32 = 957;
+const ID_CUSTOM_EXPORT: i32 = 958;
+/// 用户词条管理窗口入口（设置页词库卡片）。
+const ID_MANAGE_WORDS: i32 = 960;
+/// 用户词条管理窗口（类 `PengPaiUserWordsWnd`）控件 ID，供自动化/校验稳定使用。
+const ID_WM_SEARCH_EDIT: i32 = 971;
+const ID_WM_SEARCH_BTN: i32 = 972;
+const ID_WM_SEARCH_CLEAR: i32 = 973;
+const ID_WM_LIST: i32 = 974;
+const ID_WM_DELETE: i32 = 975;
+const ID_WM_ADD_WORD: i32 = 976;
+const ID_WM_ADD_CODE: i32 = 977;
+const ID_WM_ADD_BTN: i32 = 978;
+const ID_WM_COUNT: i32 = 979;
+const ID_WM_CLOSE: i32 = 980;
+const ID_WM_MSG: i32 = 981;
+const WORDS_WINDOW_CLASS: PCWSTR = w!("PengPaiUserWordsWnd");
 /// 候选页：恢复候选窗跟随光标（清除 `candidate.x/y` 固定位置）。
 const ID_RESET_CAND: i32 = 229;
 const TIMER_IMPORT: usize = 1;
+const TIMER_WORDS_SEARCH: usize = 2;
 const LB_ADDSTRING: u32 = 0x0180;
 const LB_RESETCONTENT: u32 = 0x0184;
 const LB_GETCURSEL: u32 = 0x0188;
@@ -97,6 +125,8 @@ const CB_GETCURSEL: u32 = 0x0147;
 const BN_CLICKED: u32 = 0;
 const CBN_SELCHANGE: u32 = 1;
 const EN_KILLFOCUS: u32 = 0x0200;
+const EN_CHANGE: u32 = 0x0300;
+const WM_SETREDRAW: u32 = 0x000B;
 
 const PAGE_NAMES: [&str; 5] = ["常规", "候选", "按键", "词库", "关于"];
 const PAGE_COUNT: usize = 5;
@@ -558,6 +588,8 @@ struct App {
     brand_sub: HWND,
     font_bold: HFONT,
     bg_brush: HBRUSH,
+    /// 词库页卡片外的浅灰页面底色（其余页仍用 `bg_brush` 白色）。
+    page_brush: HBRUSH,
     side_brush: HBRUSH,
     import_edit: HWND,
     import_browse: HWND,
@@ -947,6 +979,928 @@ fn refresh_dict_info(app: &mut App) {
     refresh_custom_list(app, None);
 }
 
+// ===== 用户词库词条管理窗口（搜索 / 删除单条 / 新增） =====
+
+struct WordsDialog {
+    hwnd: HWND,
+    owner: HWND,
+    font: HFONT,
+    font_bold: HFONT,
+    bg_brush: HBRUSH,
+    search_edit: HWND,
+    list: HWND,
+    add_word: HWND,
+    add_code: HWND,
+    count_label: HWND,
+    msg_label: HWND,
+    rows: Vec<dictmgr::UserWordRow>,
+    msg_is_error: bool,
+    updating: bool,
+}
+
+thread_local! {
+    static WORDS_DLG: RefCell<Option<WordsDialog>> = const { RefCell::new(None) };
+}
+
+#[allow(clippy::too_many_arguments)]
+fn words_ctl(
+    parent: HWND,
+    hinst: HINSTANCE,
+    font: HFONT,
+    class: PCWSTR,
+    text: &str,
+    style: WINDOW_STYLE,
+    x: i32,
+    y: i32,
+    w: i32,
+    h: i32,
+    id: i32,
+) -> Result<HWND, String> {
+    let hwnd = create_child(
+        parent,
+        hinst,
+        class,
+        text,
+        style,
+        WINDOW_EX_STYLE(0),
+        x,
+        y,
+        w,
+        h,
+        id,
+    )?;
+    set_ctl_font(hwnd, font);
+    Ok(hwnd)
+}
+
+fn dialog_btn_style() -> WINDOW_STYLE {
+    WS_CHILD | WS_VISIBLE | WS_TABSTOP | WINDOW_STYLE(0x0000_0000)
+}
+
+fn set_words_msg(d: &mut WordsDialog, msg: &str, is_error: bool) {
+    d.msg_is_error = is_error;
+    set_text(d.msg_label, msg);
+    unsafe {
+        let _ = InvalidateRect(Some(d.msg_label), None, true);
+    }
+}
+
+fn selected_word_index(d: &WordsDialog) -> Option<usize> {
+    let idx = unsafe {
+        SendMessageW(
+            d.list,
+            LVM_GETNEXTITEM,
+            Some(WPARAM(usize::MAX)),
+            Some(LPARAM(LVNI_SELECTED as isize)),
+        )
+    }
+    .0;
+    (idx >= 0)
+        .then_some(idx as usize)
+        .filter(|i| *i < d.rows.len())
+}
+
+fn select_word_row(d: &WordsDialog, idx: usize) {
+    if idx >= d.rows.len() {
+        return;
+    }
+    unsafe {
+        let state = windows::Win32::UI::Controls::LIST_VIEW_ITEM_STATE_FLAGS(
+            LVIS_SELECTED.0 | LVIS_FOCUSED.0,
+        );
+        let mut sel = LVITEMW {
+            state,
+            stateMask: state,
+            ..Default::default()
+        };
+        SendMessageW(
+            d.list,
+            LVM_SETITEMSTATE,
+            Some(WPARAM(idx)),
+            Some(LPARAM(&mut sel as *mut _ as isize)),
+        );
+        SendMessageW(
+            d.list,
+            LVM_ENSUREVISIBLE,
+            Some(WPARAM(idx)),
+            Some(LPARAM(0)),
+        );
+    }
+}
+
+fn update_words_list(d: &mut WordsDialog) {
+    unsafe {
+        SendMessageW(d.list, WM_SETREDRAW, Some(WPARAM(0)), Some(LPARAM(0)));
+        SendMessageW(d.list, LVM_DELETEALLITEMS, Some(WPARAM(0)), Some(LPARAM(0)));
+        for (idx, row) in d.rows.iter().enumerate() {
+            let mut text = wide(&row.text);
+            let mut item = LVITEMW {
+                mask: LVIF_TEXT,
+                iItem: idx as i32,
+                iSubItem: 0,
+                pszText: PWSTR(text.as_mut_ptr()),
+                cchTextMax: text.len() as i32,
+                ..Default::default()
+            };
+            SendMessageW(
+                d.list,
+                LVM_INSERTITEMW,
+                Some(WPARAM(0)),
+                Some(LPARAM(&mut item as *mut _ as isize)),
+            );
+            let code_text = if row.wubi_code.is_empty() {
+                "（无）"
+            } else {
+                row.wubi_code.as_str()
+            };
+            let weight_text = row.weight.to_string();
+            let subs = [(1, code_text), (2, weight_text.as_str()), (3, row.source)];
+            for (sub_idx, val) in subs {
+                let mut s = wide(val);
+                let mut sub = LVITEMW {
+                    mask: LVIF_TEXT,
+                    iItem: idx as i32,
+                    iSubItem: sub_idx,
+                    pszText: PWSTR(s.as_mut_ptr()),
+                    cchTextMax: s.len() as i32,
+                    ..Default::default()
+                };
+                SendMessageW(
+                    d.list,
+                    LVM_SETITEMTEXTW,
+                    Some(WPARAM(idx)),
+                    Some(LPARAM(&mut sub as *mut _ as isize)),
+                );
+            }
+        }
+        SendMessageW(d.list, WM_SETREDRAW, Some(WPARAM(1)), Some(LPARAM(0)));
+        let _ = InvalidateRect(Some(d.list), None, true);
+    }
+}
+
+fn refresh_words(d: &mut WordsDialog) {
+    let Some(user_dir) = env_user_dir() else {
+        d.rows.clear();
+        update_words_list(d);
+        set_text(d.count_label, "无法解析用户目录");
+        set_words_msg(d, "读取失败：无法解析用户目录", true);
+        return;
+    };
+    let query = get_text(d.search_edit);
+    match dictmgr::search_user_words(&user_dir, &query, dictmgr::USER_WORD_SEARCH_LIMIT) {
+        Ok(res) => {
+            d.rows = res.rows;
+            update_words_list(d);
+            let shown = d.rows.len();
+            let count_text = if query.trim().is_empty() {
+                if res.total_matches > shown {
+                    format!(
+                        "用户词库共 {} 条；当前按权重显示前 {} 条，请输入词条、编码或拼音缩小范围。",
+                        res.active_total, shown
+                    )
+                } else {
+                    format!("用户词库共 {} 条。", res.active_total)
+                }
+            } else if res.total_matches > shown {
+                format!(
+                    "匹配 {} 条，仅显示前 {} 条；请继续输入词条、编码或拼音缩小范围。",
+                    res.total_matches, shown
+                )
+            } else {
+                format!(
+                    "匹配 {} 条（用户词库共 {} 条）。",
+                    res.total_matches, res.active_total
+                )
+            };
+            set_text(d.count_label, &count_text);
+        }
+        Err(e) => {
+            d.rows.clear();
+            update_words_list(d);
+            set_text(d.count_label, "读取用户词库失败");
+            set_words_msg(d, &format!("读取用户词库失败：{e}"), true);
+        }
+    }
+}
+
+fn refresh_main_dict_info() {
+    APP.with(|cell| {
+        if let Ok(mut guard) = cell.try_borrow_mut() {
+            if let Some(app) = guard.as_mut() {
+                refresh_dict_info(app);
+            }
+        }
+    });
+}
+
+fn words_search_now(d: &mut WordsDialog) {
+    set_words_msg(d, "", false);
+    refresh_words(d);
+}
+
+fn words_delete_selected(hwnd: HWND) {
+    let selected = WORDS_DLG.with(|cell| {
+        cell.try_borrow().ok().and_then(|g| {
+            g.as_ref().and_then(|d| {
+                let idx = selected_word_index(d)?;
+                d.rows.get(idx).cloned().map(|row| (idx, row))
+            })
+        })
+    });
+    let Some((idx, row)) = selected else {
+        WORDS_DLG.with(|cell| {
+            if let Ok(mut g) = cell.try_borrow_mut() {
+                if let Some(d) = g.as_mut() {
+                    set_words_msg(d, "请先在上方列表中选择要删除的词条。", true);
+                }
+            }
+        });
+        return;
+    };
+    let code_disp = if row.wubi_code.is_empty() {
+        "（无编码）".to_string()
+    } else {
+        row.wubi_code.clone()
+    };
+    let prompt = format!(
+        "确定删除用户词条「{}」（编码：{}）？\n\n删除后该词条不再参与候选；内置词表、词组不受影响。",
+        row.text, code_disp
+    );
+    let prompt_w = wide(&prompt);
+    let choice = unsafe {
+        MessageBoxW(
+            Some(hwnd),
+            PCWSTR(prompt_w.as_ptr()),
+            w!("确认删除词条"),
+            MB_YESNO | MB_ICONQUESTION,
+        )
+    };
+    if choice != IDYES {
+        return;
+    }
+    let Some(user_dir) = env_user_dir() else {
+        WORDS_DLG.with(|cell| {
+            if let Ok(mut g) = cell.try_borrow_mut() {
+                if let Some(d) = g.as_mut() {
+                    set_words_msg(d, "删除失败：无法解析用户目录", true);
+                }
+            }
+        });
+        return;
+    };
+    match dictmgr::delete_user_word(&user_dir, &row.text, &row.wubi_code) {
+        Ok(_) => {
+            WORDS_DLG.with(|cell| {
+                if let Ok(mut g) = cell.try_borrow_mut() {
+                    if let Some(d) = g.as_mut() {
+                        refresh_words(d);
+                        if !d.rows.is_empty() {
+                            select_word_row(d, idx.min(d.rows.len() - 1));
+                        }
+                        set_words_msg(
+                            d,
+                            &format!(
+                                "已删除词条「{}」（编码：{}），运行中的输入法会自动合并。",
+                                row.text, code_disp
+                            ),
+                            false,
+                        );
+                    }
+                }
+            });
+            refresh_main_dict_info();
+        }
+        Err(e) => {
+            WORDS_DLG.with(|cell| {
+                if let Ok(mut g) = cell.try_borrow_mut() {
+                    if let Some(d) = g.as_mut() {
+                        set_words_msg(d, &format!("删除失败：{e}"), true);
+                    }
+                }
+            });
+        }
+    }
+}
+
+fn words_add_from_fields() {
+    let pair = WORDS_DLG.with(|cell| {
+        cell.try_borrow().ok().and_then(|g| {
+            g.as_ref()
+                .map(|d| (get_text(d.add_word), get_text(d.add_code)))
+        })
+    });
+    let Some((word, code)) = pair else {
+        return;
+    };
+    let Some(user_dir) = env_user_dir() else {
+        WORDS_DLG.with(|cell| {
+            if let Ok(mut g) = cell.try_borrow_mut() {
+                if let Some(d) = g.as_mut() {
+                    set_words_msg(d, "添加失败：无法解析用户目录", true);
+                }
+            }
+        });
+        return;
+    };
+    match dictmgr::add_user_word(&user_dir, &word, &code) {
+        Ok(added) => {
+            let msg = format!(
+                "已添加词条「{}」，编码 {}（{}），已写入用户词库。",
+                added.text,
+                added.wubi_code,
+                if added.auto_coded {
+                    "自动编码"
+                } else {
+                    "手工编码"
+                }
+            );
+            WORDS_DLG.with(|cell| {
+                if let Ok(mut g) = cell.try_borrow_mut() {
+                    if let Some(d) = g.as_mut() {
+                        d.updating = true;
+                        set_text(d.search_edit, &added.text);
+                        d.updating = false;
+                        refresh_words(d);
+                        if !d.rows.is_empty() {
+                            select_word_row(d, 0);
+                        }
+                        set_text(d.add_word, "");
+                        set_text(d.add_code, "");
+                        set_words_msg(d, &msg, false);
+                    }
+                }
+            });
+            refresh_main_dict_info();
+        }
+        Err(e) => {
+            WORDS_DLG.with(|cell| {
+                if let Ok(mut g) = cell.try_borrow_mut() {
+                    if let Some(d) = g.as_mut() {
+                        set_words_msg(d, &format!("添加失败：{e}"), true);
+                    }
+                }
+            });
+        }
+    }
+}
+
+fn handle_words_command(hwnd: HWND, id: i32, code: u32) {
+    match id {
+        ID_WM_SEARCH_BTN if code == BN_CLICKED => {
+            WORDS_DLG.with(|cell| {
+                if let Ok(mut g) = cell.try_borrow_mut() {
+                    if let Some(d) = g.as_mut() {
+                        words_search_now(d);
+                    }
+                }
+            });
+        }
+        ID_WM_SEARCH_CLEAR if code == BN_CLICKED => {
+            WORDS_DLG.with(|cell| {
+                if let Ok(mut g) = cell.try_borrow_mut() {
+                    if let Some(d) = g.as_mut() {
+                        d.updating = true;
+                        set_text(d.search_edit, "");
+                        d.updating = false;
+                        words_search_now(d);
+                    }
+                }
+            });
+        }
+        ID_WM_SEARCH_EDIT if code == EN_CHANGE => {
+            let arm = WORDS_DLG.with(|cell| {
+                cell.try_borrow()
+                    .ok()
+                    .and_then(|g| g.as_ref().map(|d| !d.updating))
+                    .unwrap_or(false)
+            });
+            if arm {
+                unsafe {
+                    let _ = SetTimer(Some(hwnd), TIMER_WORDS_SEARCH, 250, None);
+                }
+            }
+        }
+        ID_WM_DELETE if code == BN_CLICKED => words_delete_selected(hwnd),
+        ID_WM_ADD_BTN if code == BN_CLICKED => words_add_from_fields(),
+        ID_WM_CLOSE if code == BN_CLICKED => unsafe {
+            let _ = PostMessageW(Some(hwnd), WM_CLOSE, WPARAM(0), LPARAM(0));
+        },
+        _ => {}
+    }
+}
+
+unsafe extern "system" fn words_wnd_proc(
+    hwnd: HWND,
+    msg: u32,
+    wparam: WPARAM,
+    lparam: LPARAM,
+) -> LRESULT {
+    match msg {
+        WM_COMMAND => {
+            let id = (wparam.0 & 0xFFFF) as i32;
+            let code = ((wparam.0 >> 16) & 0xFFFF) as u32;
+            handle_words_command(hwnd, id, code);
+            LRESULT(0)
+        }
+        WM_TIMER => {
+            if wparam.0 == TIMER_WORDS_SEARCH {
+                unsafe {
+                    let _ = KillTimer(Some(hwnd), TIMER_WORDS_SEARCH);
+                }
+                WORDS_DLG.with(|cell| {
+                    if let Ok(mut g) = cell.try_borrow_mut() {
+                        if let Some(d) = g.as_mut() {
+                            words_search_now(d);
+                        }
+                    }
+                });
+            }
+            LRESULT(0)
+        }
+        WM_CTLCOLORSTATIC | WM_CTLCOLORBTN | WM_CTLCOLOREDIT | WM_CTLCOLORLISTBOX => {
+            let hdc = HDC(wparam.0 as *mut c_void);
+            let ctl = HWND(lparam.0 as *mut c_void);
+            let mut result = LRESULT(0);
+            WORDS_DLG.with(|cell| {
+                if let Ok(g) = cell.try_borrow() {
+                    if let Some(d) = g.as_ref() {
+                        let fg = if msg == WM_CTLCOLORSTATIC && ctl == d.msg_label && d.msg_is_error
+                        {
+                            colorref(190, 42, 42)
+                        } else if msg == WM_CTLCOLORSTATIC && ctl == d.count_label {
+                            colorref(COL_MUTED.0, COL_MUTED.1, COL_MUTED.2)
+                        } else {
+                            colorref(COL_TEXT.0, COL_TEXT.1, COL_TEXT.2)
+                        };
+                        let _ = SetBkMode(hdc, TRANSPARENT);
+                        let _ = SetTextColor(hdc, fg);
+                        result = LRESULT(d.bg_brush.0 as isize);
+                    }
+                }
+            });
+            result
+        }
+        WM_CLOSE => {
+            let _ = unsafe { DestroyWindow(hwnd) };
+            LRESULT(0)
+        }
+        WM_DESTROY => {
+            let state = WORDS_DLG.with(|cell| cell.borrow_mut().take());
+            if let Some(d) = state {
+                unsafe {
+                    let _ = KillTimer(Some(hwnd), TIMER_WORDS_SEARCH);
+                    if IsWindow(Some(d.owner)).as_bool() {
+                        let _ = EnableWindow(d.owner, true);
+                        let _ = SetForegroundWindow(d.owner);
+                    }
+                    if !d.font.0.is_null() {
+                        let _ = DeleteObject(HGDIOBJ(d.font.0));
+                    }
+                    if !d.font_bold.0.is_null() {
+                        let _ = DeleteObject(HGDIOBJ(d.font_bold.0));
+                    }
+                    let _ = DeleteObject(HGDIOBJ(d.bg_brush.0));
+                }
+            }
+            LRESULT(0)
+        }
+        _ => unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) },
+    }
+}
+
+fn ensure_words_class(hinst: HINSTANCE) -> Result<(), String> {
+    static DONE: std::sync::OnceLock<Result<(), String>> = std::sync::OnceLock::new();
+    DONE.get_or_init(|| unsafe {
+        let (cx, cy) = (GetSystemMetrics(SM_CXICON), GetSystemMetrics(SM_CYICON));
+        let (sx, sy) = (GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON));
+        let wc = WNDCLASSEXW {
+            cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
+            style: CS_HREDRAW | CS_VREDRAW,
+            lpfnWndProc: Some(words_wnd_proc),
+            cbClsExtra: 0,
+            cbWndExtra: 0,
+            hInstance: hinst,
+            hIcon: load_app_icon(hinst, cx, cy),
+            hCursor: LoadCursorW(None, IDC_ARROW).unwrap_or_default(),
+            hbrBackground: HBRUSH(GetStockObject(WHITE_BRUSH).0),
+            lpszMenuName: PCWSTR::null(),
+            lpszClassName: WORDS_WINDOW_CLASS,
+            hIconSm: load_app_icon(hinst, sx, sy),
+        };
+        if RegisterClassExW(&wc) == 0 {
+            const ERROR_CLASS_ALREADY_EXISTS: u32 = 1410;
+            let err = windows::Win32::Foundation::GetLastError().0;
+            if err != ERROR_CLASS_ALREADY_EXISTS {
+                return Err(format!("RegisterClassExW(words) failed: {err}"));
+            }
+        }
+        Ok(())
+    })
+    .clone()
+}
+
+fn build_words_controls(
+    hwnd: HWND,
+    owner: HWND,
+    dpi: u32,
+    font: HFONT,
+    font_bold: HFONT,
+    bg_brush: HBRUSH,
+) -> Result<WordsDialog, String> {
+    let hinst = unsafe { GetModuleHandleW(None) }.map_err(|e| e.to_string())?;
+    let hinst = HINSTANCE(hinst.0);
+    let title = words_ctl(
+        hwnd,
+        hinst,
+        font_bold,
+        w!("STATIC"),
+        "用户词库 · 词条管理",
+        WS_CHILD | WS_VISIBLE,
+        px(dpi, 20),
+        px(dpi, 14),
+        px(dpi, 840),
+        px(dpi, 26),
+        -1,
+    )?;
+    set_ctl_font(title, font_bold);
+    words_ctl(
+        hwnd,
+        hinst,
+        font,
+        w!("STATIC"),
+        "管理个人词库中的全部词条：选词学习、智能造词、手工造词/新增与导入都会显示在这里。\r\n删除仅作用于用户词库（写墓碑，智能造词不会自动重建同词条）；内置字表与词组只读、不受影响。",
+        WS_CHILD | WS_VISIBLE,
+        px(dpi, 20),
+        px(dpi, 42),
+        px(dpi, 840),
+        px(dpi, 40),
+        -1,
+    )?;
+    words_ctl(
+        hwnd,
+        hinst,
+        font,
+        w!("STATIC"),
+        "搜索：",
+        WS_CHILD | WS_VISIBLE,
+        px(dpi, 20),
+        px(dpi, 92),
+        px(dpi, 44),
+        px(dpi, 20),
+        -1,
+    )?;
+    let search_edit = words_ctl(
+        hwnd,
+        hinst,
+        font,
+        w!("EDIT"),
+        "",
+        edit_style(),
+        px(dpi, 66),
+        px(dpi, 88),
+        px(dpi, 600),
+        px(dpi, 26),
+        ID_WM_SEARCH_EDIT,
+    )?;
+    words_ctl(
+        hwnd,
+        hinst,
+        font,
+        w!("BUTTON"),
+        "搜索",
+        dialog_btn_style(),
+        px(dpi, 674),
+        px(dpi, 88),
+        px(dpi, 72),
+        px(dpi, 26),
+        ID_WM_SEARCH_BTN,
+    )?;
+    words_ctl(
+        hwnd,
+        hinst,
+        font,
+        w!("BUTTON"),
+        "清空搜索",
+        dialog_btn_style(),
+        px(dpi, 754),
+        px(dpi, 88),
+        px(dpi, 106),
+        px(dpi, 26),
+        ID_WM_SEARCH_CLEAR,
+    )?;
+    let count_label = words_ctl(
+        hwnd,
+        hinst,
+        font,
+        w!("STATIC"),
+        "",
+        WS_CHILD | WS_VISIBLE,
+        px(dpi, 20),
+        px(dpi, 118),
+        px(dpi, 840),
+        px(dpi, 20),
+        ID_WM_COUNT,
+    )?;
+    let list = words_ctl(
+        hwnd,
+        hinst,
+        font,
+        w!("SysListView32"),
+        "",
+        WS_CHILD | WS_VISIBLE | WS_TABSTOP | WS_BORDER | WINDOW_STYLE(0x0001 | 0x0004 | 0x0008),
+        px(dpi, 20),
+        px(dpi, 142),
+        px(dpi, 840),
+        px(dpi, 260),
+        ID_WM_LIST,
+    )?;
+    let headers = [
+        ("词条", px(dpi, 460)),
+        ("编码", px(dpi, 95)),
+        ("权重", px(dpi, 80)),
+        ("来源", px(dpi, 185)),
+    ];
+    for (i, (label, width)) in headers.into_iter().enumerate() {
+        let mut text = wide(label);
+        let mut col = LVCOLUMNW {
+            mask: LVCF_FMT | LVCF_WIDTH | LVCF_TEXT | LVCF_SUBITEM,
+            fmt: LVCFMT_LEFT,
+            cx: width,
+            pszText: PWSTR(text.as_mut_ptr()),
+            cchTextMax: 0,
+            iSubItem: i as i32,
+            ..Default::default()
+        };
+        unsafe {
+            SendMessageW(
+                list,
+                LVM_INSERTCOLUMNW,
+                Some(WPARAM(i)),
+                Some(LPARAM(&mut col as *mut _ as isize)),
+            );
+        }
+    }
+    let ex = LVS_EX_FULLROWSELECT | LVS_EX_GRIDLINES | LVS_EX_DOUBLEBUFFER;
+    unsafe {
+        SendMessageW(
+            list,
+            LVM_SETEXTENDEDLISTVIEWSTYLE,
+            Some(WPARAM(ex as usize)),
+            Some(LPARAM(ex as isize)),
+        );
+    }
+    words_ctl(
+        hwnd,
+        hinst,
+        font,
+        w!("STATIC"),
+        "选中一行后点右侧按钮删除；删除写墓碑并从候选移除，运行中的输入法会自动合并。",
+        WS_CHILD | WS_VISIBLE,
+        px(dpi, 20),
+        px(dpi, 416),
+        px(dpi, 690),
+        px(dpi, 20),
+        -1,
+    )?;
+    words_ctl(
+        hwnd,
+        hinst,
+        font,
+        w!("BUTTON"),
+        "删除所选词条",
+        dialog_btn_style(),
+        px(dpi, 724),
+        px(dpi, 410),
+        px(dpi, 136),
+        px(dpi, 30),
+        ID_WM_DELETE,
+    )?;
+    let add_title = words_ctl(
+        hwnd,
+        hinst,
+        font_bold,
+        w!("STATIC"),
+        "新增用户词条（可选）",
+        WS_CHILD | WS_VISIBLE,
+        px(dpi, 20),
+        px(dpi, 448),
+        px(dpi, 420),
+        px(dpi, 22),
+        -1,
+    )?;
+    set_ctl_font(add_title, font_bold);
+    words_ctl(
+        hwnd,
+        hinst,
+        font,
+        w!("STATIC"),
+        "词条",
+        WS_CHILD | WS_VISIBLE,
+        px(dpi, 20),
+        px(dpi, 482),
+        px(dpi, 40),
+        px(dpi, 20),
+        -1,
+    )?;
+    let add_word = words_ctl(
+        hwnd,
+        hinst,
+        font,
+        w!("EDIT"),
+        "",
+        edit_style(),
+        px(dpi, 62),
+        px(dpi, 478),
+        px(dpi, 220),
+        px(dpi, 26),
+        ID_WM_ADD_WORD,
+    )?;
+    words_ctl(
+        hwnd,
+        hinst,
+        font,
+        w!("STATIC"),
+        "五笔编码（留空自动编码）",
+        WS_CHILD | WS_VISIBLE,
+        px(dpi, 298),
+        px(dpi, 482),
+        px(dpi, 200),
+        px(dpi, 20),
+        -1,
+    )?;
+    let add_code = words_ctl(
+        hwnd,
+        hinst,
+        font,
+        w!("EDIT"),
+        "",
+        edit_style(),
+        px(dpi, 504),
+        px(dpi, 478),
+        px(dpi, 106),
+        px(dpi, 26),
+        ID_WM_ADD_CODE,
+    )?;
+    words_ctl(
+        hwnd,
+        hinst,
+        font,
+        w!("BUTTON"),
+        "添加词条",
+        dialog_btn_style(),
+        px(dpi, 622),
+        px(dpi, 477),
+        px(dpi, 120),
+        px(dpi, 28),
+        ID_WM_ADD_BTN,
+    )?;
+    words_ctl(
+        hwnd,
+        hinst,
+        font,
+        w!("STATIC"),
+        "添加为手工词条（权重 1），立即写入用户词库；已存在的用户词条或内置词条会被拒绝。",
+        WS_CHILD | WS_VISIBLE,
+        px(dpi, 20),
+        px(dpi, 514),
+        px(dpi, 840),
+        px(dpi, 20),
+        -1,
+    )?;
+    let msg_label = words_ctl(
+        hwnd,
+        hinst,
+        font,
+        w!("STATIC"),
+        "",
+        WS_CHILD | WS_VISIBLE,
+        px(dpi, 20),
+        px(dpi, 540),
+        px(dpi, 724),
+        px(dpi, 20),
+        ID_WM_MSG,
+    )?;
+    words_ctl(
+        hwnd,
+        hinst,
+        font,
+        w!("BUTTON"),
+        "关闭",
+        dialog_btn_style(),
+        px(dpi, 770),
+        px(dpi, 552),
+        px(dpi, 90),
+        px(dpi, 32),
+        ID_WM_CLOSE,
+    )?;
+    let mut d = WordsDialog {
+        hwnd,
+        owner,
+        font,
+        font_bold,
+        bg_brush,
+        search_edit,
+        list,
+        add_word,
+        add_code,
+        count_label,
+        msg_label,
+        rows: Vec::new(),
+        msg_is_error: false,
+        updating: false,
+    };
+    set_words_msg(
+        &mut d,
+        "提示：删除只作用于用户词库，不影响内置词表与词组；智能造词生成的词条同样在列表中。",
+        false,
+    );
+    refresh_words(&mut d);
+    Ok(d)
+}
+
+fn build_words_dialog(hwnd: HWND, owner: HWND, dpi: u32) -> Result<WordsDialog, String> {
+    let font = make_font(dpi, false);
+    let font_bold = make_font(dpi, true);
+    let bg_brush = unsafe { CreateSolidBrush(colorref(255, 255, 255)) };
+    match build_words_controls(hwnd, owner, dpi, font, font_bold, bg_brush) {
+        Ok(d) => Ok(d),
+        Err(e) => {
+            unsafe {
+                if !font.0.is_null() {
+                    let _ = DeleteObject(HGDIOBJ(font.0));
+                }
+                if !font_bold.0.is_null() {
+                    let _ = DeleteObject(HGDIOBJ(font_bold.0));
+                }
+                let _ = DeleteObject(HGDIOBJ(bg_brush.0));
+            }
+            Err(e)
+        }
+    }
+}
+
+fn open_words_dialog(owner: HWND, dpi: u32) -> Result<(), String> {
+    let existing = WORDS_DLG.with(|cell| {
+        cell.try_borrow()
+            .ok()
+            .and_then(|g| g.as_ref().map(|d| d.hwnd))
+    });
+    if let Some(h) = existing {
+        unsafe {
+            let _ = ShowWindow(h, SW_SHOW);
+            let _ = SetForegroundWindow(h);
+        }
+        return Ok(());
+    }
+    let hinst = unsafe { GetModuleHandleW(None) }.map_err(|e| e.to_string())?;
+    let hinst = HINSTANCE(hinst.0);
+    ensure_words_class(hinst)?;
+    let w = px(dpi, 896);
+    let h = px(dpi, 650);
+    let mut rc = RECT::default();
+    unsafe {
+        let _ = GetWindowRect(owner, &mut rc);
+    }
+    let x = (rc.left + rc.right - w) / 2;
+    let y = (rc.top + rc.bottom - h) / 2;
+    let hwnd = unsafe {
+        CreateWindowExW(
+            WINDOW_EX_STYLE(0),
+            WORDS_WINDOW_CLASS,
+            w!("鹏派五笔 · 用户词库词条管理"),
+            WS_OVERLAPPEDWINDOW & !WINDOW_STYLE(0x0002_0000 | 0x0001_0000 | 0x0004_0000),
+            x,
+            y,
+            w,
+            h,
+            Some(owner),
+            None,
+            Some(hinst),
+            None,
+        )
+    }
+    .map_err(|e| format!("创建词条管理窗口失败: {e}"))?;
+    let d = match build_words_dialog(hwnd, owner, dpi) {
+        Ok(d) => d,
+        Err(e) => {
+            unsafe {
+                let _ = DestroyWindow(hwnd);
+            }
+            return Err(e);
+        }
+    };
+    WORDS_DLG.with(|cell| {
+        *cell.borrow_mut() = Some(d);
+    });
+    unsafe {
+        let _ = ShowWindow(hwnd, SW_SHOW);
+        let _ = EnableWindow(owner, false);
+        let _ = SetForegroundWindow(hwnd);
+        let _ = UpdateWindow(hwnd);
+    }
+    Ok(())
+}
+
 fn pick_file(owner: HWND, title: &str, filter: &str, save: bool) -> Option<String> {
     let tw = wide(title);
     let filter_w: Vec<u16> = filter
@@ -983,6 +1937,57 @@ fn pick_file(owner: HWND, title: &str, filter: &str, save: bool) -> Option<Strin
     }
     let end = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
     Some(String::from_utf16_lossy(&buf[..end]))
+}
+
+/// 另存文件对话框（默认扩展名 `.ppwb`，带覆盖确认与路径检查）。
+fn pick_save_file(owner: HWND, title: &str, filter: &str, default_name: &str) -> Option<String> {
+    let tw = wide(title);
+    let filter_w: Vec<u16> = filter
+        .split('|')
+        .flat_map(|part| part.encode_utf16().chain(std::iter::once(0)))
+        .chain(std::iter::once(0))
+        .collect();
+    let ext_w = wide("ppwb");
+    let mut buf = [0u16; 1024];
+    let max_units = buf.len().saturating_sub(1);
+    for (slot, unit) in buf
+        .iter_mut()
+        .take(max_units)
+        .zip(default_name.encode_utf16())
+    {
+        *slot = unit;
+    }
+    let mut ofn = OPENFILENAMEW {
+        lStructSize: std::mem::size_of::<OPENFILENAMEW>() as u32,
+        hwndOwner: owner,
+        lpstrFilter: PCWSTR(filter_w.as_ptr()),
+        nFilterIndex: 1,
+        lpstrFile: PWSTR(buf.as_mut_ptr()),
+        nMaxFile: buf.len() as u32,
+        lpstrTitle: PCWSTR(tw.as_ptr()),
+        lpstrDefExt: PCWSTR(ext_w.as_ptr()),
+        Flags: OFN_PATHMUSTEXIST | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR,
+        ..Default::default()
+    };
+    let ok = unsafe { GetSaveFileNameW(&mut ofn).as_bool() };
+    if !ok {
+        return None;
+    }
+    let end = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+    Some(String::from_utf16_lossy(&buf[..end]))
+}
+
+/// 保证另存包路径以 `.ppwb` 结尾（无扩展名或其他扩展名均改为 `.ppwb`）。
+fn ensure_ppwb_path(raw: &str) -> std::path::PathBuf {
+    let mut path = std::path::PathBuf::from(raw);
+    let has = path
+        .extension()
+        .and_then(|s| s.to_str())
+        .is_some_and(|s| s.eq_ignore_ascii_case("ppwb"));
+    if !has {
+        path.set_extension("ppwb");
+    }
+    path
 }
 
 fn start_import(app: &mut App) {
@@ -1118,8 +2123,76 @@ fn do_export(app: &mut App) {
         return;
     };
     match dictmgr::export_user_file(&path, &user_dir) {
-        Ok(n) => set_status(app, &format!("导出完成：{n} 条 → {}", path.display())),
+        Ok(n) => set_status(
+            app,
+            &format!("导出完成（文本）：{n} 条 → {}", path.display()),
+        ),
         Err(e) => set_status(app, &format!("导出失败：{e}")),
+    }
+}
+
+/// 把当前个人词库导出为 `.ppwb` 扩展包（可在自定义词库列表导入，重装/换机恢复）。
+fn do_export_ppwb(app: &mut App) {
+    let Some(user_dir) = env_user_dir() else {
+        set_status(app, "导出 .ppwb 包失败：无法解析用户目录");
+        return;
+    };
+    let Some(raw) = pick_save_file(
+        app.hwnd,
+        "导出个人词库为 .ppwb 扩展包",
+        "鹏派五笔词库包 (*.ppwb)|*.ppwb",
+        "PengPaiWubi-用户词库备份.ppwb",
+    ) else {
+        return;
+    };
+    let path = ensure_ppwb_path(&raw);
+    match dictmgr::export_user_ppwb_file(&path, &user_dir) {
+        Ok(o) => {
+            let mut msg = format!(
+                "已导出 .ppwb 包：{} 条（{} 字节）→ {}",
+                o.exported,
+                o.bytes,
+                path.display()
+            );
+            if o.skipped > 0 {
+                msg.push_str(&format!(
+                    "；跳过 {} 条纯拼音/无五笔编码或不合规词条",
+                    o.skipped
+                ));
+            }
+            set_status(app, &msg);
+        }
+        Err(e) => set_status(app, &format!("导出 .ppwb 包失败：{e}")),
+    }
+}
+
+/// 把自定义词库列表中选中的 `.ppwb` 包另存副本，便于重装/换机/备份。
+fn do_custom_export(app: &mut App) {
+    let Some(i) = custom_selected(app) else {
+        set_status(app, "请先在列表中选择一项");
+        return;
+    };
+    let src = std::path::PathBuf::from(&app.custom_items[i].path);
+    let stem = src
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("自定义词库");
+    let default_name = format!("{stem}-备份.ppwb");
+    let Some(raw) = pick_save_file(
+        app.hwnd,
+        "导出自定义词库包副本",
+        "鹏派五笔词库包 (*.ppwb)|*.ppwb",
+        &default_name,
+    ) else {
+        return;
+    };
+    let dst = ensure_ppwb_path(&raw);
+    match dictmgr::export_custom_ppwb_file(&src, &dst) {
+        Ok(n) => set_status(
+            app,
+            &format!("已导出自定义词库包副本：{n} 字节 → {}", dst.display()),
+        ),
+        Err(e) => set_status(app, &format!("导出自定义词库包失败：{e}")),
     }
 }
 
@@ -1436,11 +2509,45 @@ fn ctl_text(hwnd: HWND) -> String {
     }
 }
 
+/// 词库页三张卡片：内置词表（只读）/ 用户词库（个人）/ 自定义词库（扩展词库包）。
+/// 卡片位置与 build_app_at 中的控件布局使用同一组逻辑坐标，DPI 缩放通过 px() 同步。
+fn paint_dict_cards(app: &App, hdc: HDC) {
+    const CARDS: [(i32, i32, i32, i32); 3] = [
+        (164, 54, 980, 161),
+        (164, 164, 980, 388),
+        (164, 392, 980, 578),
+    ];
+    unsafe {
+        let border = CreatePen(PS_SOLID, 1, colorref(221, 227, 238));
+        let old_brush = SelectObject(hdc, HGDIOBJ(app.bg_brush.0));
+        let old_pen = SelectObject(hdc, HGDIOBJ(border.0));
+        for (l, t, r, b) in CARDS {
+            let _ = RoundRect(
+                hdc,
+                px(app.dpi, l),
+                px(app.dpi, t),
+                px(app.dpi, r),
+                px(app.dpi, b),
+                px(app.dpi, 12),
+                px(app.dpi, 12),
+            );
+        }
+        let _ = SelectObject(hdc, old_pen);
+        let _ = SelectObject(hdc, old_brush);
+        let _ = DeleteObject(HGDIOBJ(border.0));
+    }
+}
+
 fn paint_shell(app: &App, hdc: HDC) {
     unsafe {
         let mut rc = RECT::default();
         let _ = GetClientRect(app.hwnd, &mut rc);
-        let _ = FillRect(hdc, &rc, app.bg_brush);
+        let base = if app.page == 3 {
+            app.page_brush
+        } else {
+            app.bg_brush
+        };
+        let _ = FillRect(hdc, &rc, base);
         let side_w = px(app.dpi, 156);
         let side = RECT {
             left: 0,
@@ -1458,6 +2565,9 @@ fn paint_shell(app: &App, hdc: HDC) {
         let b = CreateSolidBrush(colorref(226, 230, 238));
         let _ = FillRect(hdc, &line, b);
         let _ = DeleteObject(HGDIOBJ(b.0));
+        if app.page == 3 {
+            paint_dict_cards(app, hdc);
+        }
     }
 }
 
@@ -1469,7 +2579,10 @@ fn draw_owner_button(app: &App, dis: &DRAWITEMSTRUCT) {
     let disabled = (dis.itemState.0 & ODS_DISABLED.0) != 0;
     let is_nav = (PAGE_BUTTON_BASE..PAGE_BUTTON_BASE + PAGE_COUNT as i32).contains(&id);
     let selected = is_nav && app.page == (id - PAGE_BUTTON_BASE) as usize;
-    let is_primary = matches!(id, ID_APPLY | ID_IMPORT_RUN | ID_CUSTOM_ADD);
+    let is_primary = matches!(
+        id,
+        ID_APPLY | ID_IMPORT_RUN | ID_CUSTOM_ADD | ID_MANAGE_WORDS
+    );
     let (bg, fg, border, bold) = if is_nav {
         if selected {
             (COL_NAVY, (255, 255, 255), None, true)
@@ -1557,9 +2670,10 @@ fn build_app_at(
     unsafe { GetClientRect(hwnd, &mut rect) }.ok();
     let cw = rect.right - rect.left;
     let ch = rect.bottom - rect.top;
-    let (bg_brush, side_brush) = unsafe {
+    let (bg_brush, page_brush, side_brush) = unsafe {
         (
             CreateSolidBrush(colorref(255, 255, 255)),
+            CreateSolidBrush(colorref(244, 246, 250)),
             CreateSolidBrush(colorref(244, 246, 250)),
         )
     };
@@ -1571,6 +2685,7 @@ fn build_app_at(
         font,
         font_bold,
         bg_brush,
+        page_brush,
         side_brush,
         fields: Vec::new(),
         all_controls: Vec::new(),
@@ -1842,8 +2957,22 @@ fn build_app_at(
     )?;
 
     // ---- 词库页（page 3）----
-    let y0 = px(dpi, 58);
     let note_id = -1;
+    let card_title_1 = add_ctl(
+        &mut app,
+        hwnd,
+        hinst,
+        w!("STATIC"),
+        "内置词库（只读）",
+        WS_CHILD | WS_VISIBLE,
+        x0,
+        px(dpi, 58),
+        px(dpi, 500),
+        px(dpi, 20),
+        note_id,
+        3,
+    )?;
+    set_ctl_font(card_title_1, app.font_bold);
     app.dict_info = add_ctl(
         &mut app,
         hwnd,
@@ -1852,10 +2981,39 @@ fn build_app_at(
         "",
         WS_CHILD | WS_VISIBLE,
         x0,
-        y0,
-        px(dpi, 790),
-        px(dpi, 116),
+        px(dpi, 77),
+        px(dpi, 788),
+        px(dpi, 80),
         ID_DICT_INFO,
+        3,
+    )?;
+    let card_title_2 = add_ctl(
+        &mut app,
+        hwnd,
+        hinst,
+        w!("STATIC"),
+        "用户词库（个人词库）",
+        WS_CHILD | WS_VISIBLE,
+        x0,
+        px(dpi, 170),
+        px(dpi, 500),
+        px(dpi, 20),
+        note_id,
+        3,
+    )?;
+    set_ctl_font(card_title_2, app.font_bold);
+    add_ctl(
+        &mut app,
+        hwnd,
+        hinst,
+        w!("STATIC"),
+        "学习、智能造词、手工词条与所有导入都合并到个人词库；上方内置词表只读。\r\n换机/重装请用「导出 .ppwb 包…」；删除单条仅影响本词库，「清空」会清空整个词库。",
+        WS_CHILD | WS_VISIBLE,
+        x0,
+        px(dpi, 191),
+        px(dpi, 788),
+        px(dpi, 38),
+        note_id,
         3,
     )?;
     app.user_info = add_ctl(
@@ -1866,28 +3024,14 @@ fn build_app_at(
         "",
         WS_CHILD | WS_VISIBLE,
         x0,
-        y0 + px(dpi, 120),
-        px(dpi, 790),
-        px(dpi, 42),
+        px(dpi, 230),
+        px(dpi, 788),
+        px(dpi, 38),
         ID_USER_INFO,
         3,
     )?;
-    add_ctl(
-        &mut app,
-        hwnd,
-        hinst,
-        w!("STATIC"),
-        "导入说明：文本词库会合并到「用户词库」并立即生效；内置字表/词组不变。",
-        WS_CHILD | WS_VISIBLE,
-        x0,
-        y0 + px(dpi, 164),
-        px(dpi, 790),
-        px(dpi, 20),
-        note_id,
-        3,
-    )?;
     // 文本词库（.txt/.csv）
-    let y_user = y0 + px(dpi, 190);
+    let y_user = px(dpi, 269);
     add_ctl(
         &mut app,
         hwnd,
@@ -1897,7 +3041,7 @@ fn build_app_at(
         WS_CHILD | WS_VISIBLE,
         x0,
         y_user + px(dpi, 4),
-        px(dpi, 118),
+        px(dpi, 112),
         px(dpi, 22),
         -1,
         3,
@@ -1909,9 +3053,9 @@ fn build_app_at(
         w!("EDIT"),
         "",
         edit_style(),
-        x0 + px(dpi, 122),
+        x0 + px(dpi, 120),
         y_user,
-        px(dpi, 392),
+        px(dpi, 470),
         px(dpi, 24),
         ID_IMPORT_PATH,
         3,
@@ -1923,7 +3067,7 @@ fn build_app_at(
         w!("BUTTON"),
         "浏览…",
         action_btn_style(),
-        x0 + px(dpi, 522),
+        x0 + px(dpi, 598),
         y_user,
         px(dpi, 64),
         px(dpi, 26),
@@ -1937,25 +3081,25 @@ fn build_app_at(
         w!("BUTTON"),
         "导入文本词库",
         action_btn_style(),
-        x0 + px(dpi, 594),
+        x0 + px(dpi, 670),
         y_user,
-        px(dpi, 112),
+        px(dpi, 120),
         px(dpi, 26),
         ID_IMPORT_RUN,
         3,
     )?;
     // 导出行
-    let y_exp = y0 + px(dpi, 224);
+    let y_exp = px(dpi, 297);
     add_ctl(
         &mut app,
         hwnd,
         hinst,
         w!("STATIC"),
-        "导出到：",
+        "文本导出到：",
         WS_CHILD | WS_VISIBLE,
         x0,
         y_exp + px(dpi, 4),
-        px(dpi, 118),
+        px(dpi, 112),
         px(dpi, 22),
         -1,
         3,
@@ -1967,11 +3111,25 @@ fn build_app_at(
         w!("EDIT"),
         "",
         edit_style(),
-        x0 + px(dpi, 122),
+        x0 + px(dpi, 120),
         y_exp,
-        px(dpi, 392),
+        px(dpi, 410),
         px(dpi, 24),
         ID_EXPORT_PATH,
+        3,
+    )?;
+    add_ctl(
+        &mut app,
+        hwnd,
+        hinst,
+        w!("BUTTON"),
+        "导出 .ppwb 包…",
+        action_btn_style(),
+        x0 + px(dpi, 538),
+        y_exp,
+        px(dpi, 124),
+        px(dpi, 26),
+        ID_EXPORT_PPWB,
         3,
     )?;
     app.export_btn = add_ctl(
@@ -1979,17 +3137,31 @@ fn build_app_at(
         hwnd,
         hinst,
         w!("BUTTON"),
-        "导出用户词库",
+        "导出文本(.txt)",
         action_btn_style(),
-        x0 + px(dpi, 522),
+        x0 + px(dpi, 670),
         y_exp,
-        px(dpi, 184),
+        px(dpi, 120),
         px(dpi, 26),
         ID_EXPORT_RUN,
         3,
     )?;
     // 清空 / 查看报告 / 打开目录
-    let y_act = y0 + px(dpi, 262);
+    let y_act = px(dpi, 326);
+    add_ctl(
+        &mut app,
+        hwnd,
+        hinst,
+        w!("BUTTON"),
+        "管理用户词条…",
+        action_btn_style(),
+        x0,
+        y_act,
+        px(dpi, 136),
+        px(dpi, 28),
+        ID_MANAGE_WORDS,
+        3,
+    )?;
     app.clear_btn = add_ctl(
         &mut app,
         hwnd,
@@ -1997,7 +3169,7 @@ fn build_app_at(
         w!("BUTTON"),
         "清空用户词库（点两次确认）",
         action_btn_style(),
-        x0,
+        x0 + px(dpi, 144),
         y_act,
         px(dpi, 206),
         px(dpi, 28),
@@ -2011,7 +3183,7 @@ fn build_app_at(
         w!("BUTTON"),
         "查看报告",
         action_btn_style(),
-        x0 + px(dpi, 214),
+        x0 + px(dpi, 358),
         y_act,
         px(dpi, 88),
         px(dpi, 28),
@@ -2025,7 +3197,7 @@ fn build_app_at(
         w!("BUTTON"),
         "打开数据目录",
         action_btn_style(),
-        x0 + px(dpi, 310),
+        x0 + px(dpi, 454),
         y_act,
         px(dpi, 112),
         px(dpi, 28),
@@ -2039,7 +3211,7 @@ fn build_app_at(
         w!("BUTTON"),
         "打开用户词库",
         action_btn_style(),
-        x0 + px(dpi, 430),
+        x0 + px(dpi, 574),
         y_act,
         px(dpi, 112),
         px(dpi, 28),
@@ -2047,22 +3219,36 @@ fn build_app_at(
         3,
     )?;
     // 自定义词库区
-    let y_custom = y0 + px(dpi, 302);
+    let card_title_3 = add_ctl(
+        &mut app,
+        hwnd,
+        hinst,
+        w!("STATIC"),
+        "自定义词库（.ppwb 扩展词库包）",
+        WS_CHILD | WS_VISIBLE,
+        x0,
+        px(dpi, 398),
+        px(dpi, 500),
+        px(dpi, 20),
+        -1,
+        3,
+    )?;
+    set_ctl_font(card_title_3, app.font_bold);
     add_ctl(
         &mut app,
         hwnd,
         hinst,
         w!("STATIC"),
-        "自定义词库（.ppwb，列表顺序即优先级；停用项以 ! 保存；本轮仅列表管理）：",
+        "这里是鹏派扩展词库包（.ppwb）：用上方「导出 .ppwb 包…」备份个人词库，也可导入已有或他人分享的包。\r\n上移/下移决定启用后的候选优先级；启用/停用针对整包，移除不删文件；通用文本词库请先用上方导入。",
         WS_CHILD | WS_VISIBLE,
         x0,
-        y_custom,
-        px(dpi, 780),
-        px(dpi, 22),
+        px(dpi, 418),
+        px(dpi, 788),
+        px(dpi, 38),
         -1,
         3,
     )?;
-    let y_list = y_custom + px(dpi, 26);
+    let y_list = px(dpi, 462);
     app.custom_list = add_ctl(
         &mut app,
         hwnd,
@@ -2072,12 +3258,13 @@ fn build_app_at(
         WS_CHILD | WS_VISIBLE | WS_VSCROLL | WINDOW_STYLE(0x00A0_0001),
         x0,
         y_list,
-        px(dpi, 430),
-        px(dpi, 104),
+        px(dpi, 560),
+        px(dpi, 70),
         ID_CUSTOM_LIST,
         3,
     )?;
-    let bx = x0 + px(dpi, 444);
+    let bx = x0 + px(dpi, 572);
+    let bx2 = x0 + px(dpi, 680);
     app.custom_up = add_ctl(
         &mut app,
         hwnd,
@@ -2087,7 +3274,7 @@ fn build_app_at(
         action_btn_style(),
         bx,
         y_list,
-        px(dpi, 92),
+        px(dpi, 100),
         px(dpi, 24),
         ID_CUSTOM_UP,
         3,
@@ -2099,9 +3286,9 @@ fn build_app_at(
         w!("BUTTON"),
         "下移",
         action_btn_style(),
-        bx,
-        y_list + px(dpi, 26),
-        px(dpi, 92),
+        bx2,
+        y_list,
+        px(dpi, 100),
         px(dpi, 24),
         ID_CUSTOM_DOWN,
         3,
@@ -2114,8 +3301,8 @@ fn build_app_at(
         "移除",
         action_btn_style(),
         bx,
-        y_list + px(dpi, 52),
-        px(dpi, 92),
+        y_list + px(dpi, 28),
+        px(dpi, 100),
         px(dpi, 24),
         ID_CUSTOM_REMOVE,
         3,
@@ -2127,14 +3314,28 @@ fn build_app_at(
         w!("BUTTON"),
         "启用/停用",
         action_btn_style(),
-        bx,
-        y_list + px(dpi, 78),
-        px(dpi, 92),
+        bx2,
+        y_list + px(dpi, 28),
+        px(dpi, 100),
         px(dpi, 24),
         ID_CUSTOM_TOGGLE,
         3,
     )?;
-    let y_path = y_list + px(dpi, 112);
+    let y_path = px(dpi, 536);
+    add_ctl(
+        &mut app,
+        hwnd,
+        hinst,
+        w!("STATIC"),
+        "词库文件：",
+        WS_CHILD | WS_VISIBLE,
+        x0,
+        y_path + px(dpi, 4),
+        px(dpi, 72),
+        px(dpi, 20),
+        -1,
+        3,
+    )?;
     app.custom_path = add_ctl(
         &mut app,
         hwnd,
@@ -2142,9 +3343,9 @@ fn build_app_at(
         w!("EDIT"),
         "",
         edit_style(),
-        x0,
+        x0 + px(dpi, 76),
         y_path,
-        px(dpi, 430),
+        px(dpi, 426),
         px(dpi, 24),
         ID_CUSTOM_PATH,
         3,
@@ -2156,11 +3357,25 @@ fn build_app_at(
         w!("BUTTON"),
         "导入 .ppwb 到列表",
         action_btn_style(),
-        bx,
+        x0 + px(dpi, 630),
         y_path,
-        px(dpi, 150),
+        px(dpi, 160),
         px(dpi, 26),
         ID_CUSTOM_ADD,
+        3,
+    )?;
+    add_ctl(
+        &mut app,
+        hwnd,
+        hinst,
+        w!("BUTTON"),
+        "导出选中包…",
+        action_btn_style(),
+        x0 + px(dpi, 510),
+        y_path,
+        px(dpi, 112),
+        px(dpi, 26),
+        ID_CUSTOM_EXPORT,
         3,
     )?;
     // ---- 关于页（page 4）----
@@ -2380,9 +3595,23 @@ fn handle_command(app: &mut App, id: i32, code: u32) {
             }
             return;
         }
+        ID_EXPORT_PPWB => {
+            if code == BN_CLICKED {
+                do_export_ppwb(app);
+            }
+            return;
+        }
         ID_CLEAR_USER => {
             if code == BN_CLICKED {
                 do_clear_user(app);
+            }
+            return;
+        }
+        ID_MANAGE_WORDS => {
+            if code == BN_CLICKED {
+                if let Err(e) = open_words_dialog(app.hwnd, app.dpi) {
+                    set_status(app, &format!("打开词条管理失败：{e}"));
+                }
             }
             return;
         }
@@ -2392,12 +3621,14 @@ fn handle_command(app: &mut App, id: i32, code: u32) {
             }
             return;
         }
-        ID_CUSTOM_UP | ID_CUSTOM_DOWN | ID_CUSTOM_REMOVE | ID_CUSTOM_TOGGLE | ID_CUSTOM_ADD => {
+        ID_CUSTOM_UP | ID_CUSTOM_DOWN | ID_CUSTOM_REMOVE | ID_CUSTOM_TOGGLE | ID_CUSTOM_ADD
+        | ID_CUSTOM_EXPORT => {
             if code != BN_CLICKED {
                 return;
             }
             match id {
                 ID_CUSTOM_ADD => do_custom_add(app),
+                ID_CUSTOM_EXPORT => do_custom_export(app),
                 ID_CUSTOM_TOGGLE => {
                     if let Some(i) = custom_selected(app) {
                         app.custom_items[i].enabled = !app.custom_items[i].enabled;
@@ -2466,6 +3697,7 @@ fn delete_app_gdi(app: &App) {
             let _ = DeleteObject(HGDIOBJ(app.font_bold.0));
         }
         let _ = DeleteObject(HGDIOBJ(app.bg_brush.0));
+        let _ = DeleteObject(HGDIOBJ(app.page_brush.0));
         let _ = DeleteObject(HGDIOBJ(app.side_brush.0));
     }
 }
@@ -2636,6 +3868,8 @@ unsafe extern "system" fn wnd_proc(
                         let is_static = msg == WM_CTLCOLORSTATIC;
                         // 侧栏品牌位也是透明图标：静态控件背景必须用侧栏底色（原先落 bg_brush 白底，
                         // 透明区域会露出白色方块）；标题/副标题与图标共用侧栏背景刷。
+                        let in_dict_card = app.page == 3
+                            && app.all_controls.iter().any(|(h, p)| *h == ctl && *p == 3);
                         let (brush, fg) =
                             if is_static && (ctl == app.brand_title || ctl == app.brand_icon) {
                                 (app.side_brush, colorref(COL_NAVY.0, COL_NAVY.1, COL_NAVY.2))
@@ -2644,6 +3878,8 @@ unsafe extern "system" fn wnd_proc(
                                     app.side_brush,
                                     colorref(COL_MUTED.0, COL_MUTED.1, COL_MUTED.2),
                                 )
+                            } else if is_static && app.page == 3 && !in_dict_card {
+                                (app.page_brush, colorref(COL_TEXT.0, COL_TEXT.1, COL_TEXT.2))
                             } else {
                                 (app.bg_brush, colorref(COL_TEXT.0, COL_TEXT.1, COL_TEXT.2))
                             };
@@ -2672,6 +3908,14 @@ unsafe extern "system" fn wnd_proc(
             LRESULT(0)
         }
         WM_DESTROY => {
+            let words_hwnd = WORDS_DLG.with(|cell| {
+                cell.try_borrow()
+                    .ok()
+                    .and_then(|g| g.as_ref().map(|d| d.hwnd))
+            });
+            if let Some(h) = words_hwnd {
+                let _ = unsafe { DestroyWindow(h) };
+            }
             APP.with(|cell| {
                 if let Ok(mut guard) = cell.try_borrow_mut() {
                     if let Some(app) = guard.as_mut() {
@@ -2687,6 +3931,7 @@ unsafe extern "system" fn wnd_proc(
                             let _ = unsafe { DeleteObject(HGDIOBJ(app.font_bold.0)) };
                         }
                         let _ = unsafe { DeleteObject(HGDIOBJ(app.bg_brush.0)) };
+                        let _ = unsafe { DeleteObject(HGDIOBJ(app.page_brush.0)) };
                         let _ = unsafe { DeleteObject(HGDIOBJ(app.side_brush.0)) };
                     }
                     *guard = None;

@@ -22,6 +22,7 @@ mod ffi;
 mod candidate;
 mod compartment;
 mod config_runtime;
+mod custom_dicts;
 mod dict_runtime;
 mod display_attr;
 mod edit;

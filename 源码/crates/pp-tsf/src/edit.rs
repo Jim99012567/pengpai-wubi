@@ -25,6 +25,10 @@ use std::rc::Rc;
 use windows::core::{implement, Interface, Result, BOOL, HRESULT};
 use windows::Win32::Foundation::E_FAIL;
 use windows::Win32::System::Variant::{VariantClear, VARIANT, VT_I4};
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    MapVirtualKeyW, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS,
+    KEYEVENTF_KEYUP, MAPVK_VK_TO_VSC, VIRTUAL_KEY, VK_LEFT,
+};
 use windows::Win32::UI::TextServices::{
     ITfComposition, ITfCompositionSink, ITfContext, ITfContextComposition, ITfEditSession,
     ITfEditSession_Impl, ITfInsertAtSelection, ITfRange, GUID_PROP_ATTRIBUTE, GUID_PROP_LANGID,
@@ -32,6 +36,7 @@ use windows::Win32::UI::TextServices::{
     TF_ES_READWRITE, TF_ES_SYNC, TF_E_SYNCHRONOUS, TF_IAS_QUERYONLY, TF_SELECTION,
     TF_SELECTIONSTYLE, TF_S_ASYNC,
 };
+use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
 
 /// `request_edit*` 的结果。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -495,7 +500,13 @@ pub(crate) fn apply_edit(
                 r?;
                 end?;
                 if let Some(kept) = kept.as_ref() {
-                    if *caret_back > 0 {
+                    if *caret_back > 0 && then.is_none() && should_use_synthetic_left() {
+                        // CUAS/Chromium 等宿主不持久化 TSF 光标回退（或下一键按 DOM 选区复位）：
+                        // 先把 TSF 选区放到插入末尾，再向系统输入队列投递左方向键。
+                        // 左键在本次 OnKeyDown 返回后处理，早于用户的下一次真实按键。
+                        move_caret_to_range_end(ec, ctx, kept);
+                        schedule_left_arrow(*caret_back);
+                    } else if *caret_back > 0 {
                         move_caret_back(ec, ctx, kept, *caret_back);
                     } else {
                         // 提交后光标必须在插入文本之后，否则下一次提交会插到本次文本前面。
@@ -512,7 +523,12 @@ pub(crate) fn apply_edit(
                 let range =
                     ias.InsertTextAtSelection(ec, INSERT_TEXT_AT_SELECTION_FLAGS(0), &utf16(text))?;
                 if *caret_back > 0 {
-                    move_caret_back(ec, ctx, &range, *caret_back);
+                    if should_use_synthetic_left() {
+                        move_caret_to_range_end(ec, ctx, &range);
+                        schedule_left_arrow(*caret_back);
+                    } else {
+                        move_caret_back(ec, ctx, &range, *caret_back);
+                    }
                 } else {
                     // Win11 打包记事本等宿主不会自动推进插入后的光标，显式放到插入文本末尾。
                     move_caret_to_range_end(ec, ctx, &range);
@@ -631,6 +647,71 @@ fn move_caret_back(ec: u32, ctx: &ITfContext, range: &ITfRange, n: u8) -> bool {
             return false;
         }
         set_selection(ec, ctx, &sel).is_ok()
+    }
+}
+
+/// 是否用合成 VK_LEFT 修正自动配对光标落点。
+///
+/// 发布版始终采用：先由宿主按普通插入把光标留在对末，再投递左方向键，避免依赖各 TSF 宿主
+/// 对 `ITfContext::SetSelection` 的差异实现。测试/`test-overrides` 构建中默认同样启用；
+/// `tsf-host` 的 store/自测模式通过 `PP_TSF_SYNTH_LEFT=0` 切回直接 TSF 选区回退，
+/// 保证 store 直连自测可精确校验光标。
+fn should_use_synthetic_left() -> bool {
+    #[cfg(test)]
+    {
+        std::env::var("PP_TSF_SYNTH_LEFT").ok().as_deref() == Some("1")
+    }
+    #[cfg(all(not(test), feature = "test-overrides"))]
+    {
+        std::env::var("PP_TSF_SYNTH_LEFT").ok().as_deref() != Some("0")
+    }
+    #[cfg(not(any(test, feature = "test-overrides")))]
+    {
+        true
+    }
+}
+
+/// 向系统输入队列投递 `n` 次左方向键（按下+抬起各一次），用于自动配对后把光标放进闭符号前。
+fn inject_left_arrow(n: u8) -> bool {
+    let mut all_ok = true;
+    for _ in 0..n {
+        let scan = unsafe { MapVirtualKeyW(u32::from(VK_LEFT.0), MAPVK_VK_TO_VSC) as u16 };
+        let mk = |flags: KEYBD_EVENT_FLAGS| INPUT {
+            r#type: INPUT_KEYBOARD,
+            Anonymous: INPUT_0 {
+                ki: KEYBDINPUT {
+                    wVk: VIRTUAL_KEY(VK_LEFT.0),
+                    wScan: scan,
+                    dwFlags: flags,
+                    time: 0,
+                    dwExtraInfo: 0,
+                },
+            },
+        };
+        let inputs = [mk(KEYBD_EVENT_FLAGS(0)), mk(KEYEVENTF_KEYUP)];
+        let sent = unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
+        all_ok &= sent == inputs.len() as u32;
+    }
+    trace::trace!("edit synthetic left n={} ok={}", n, all_ok);
+    all_ok
+}
+
+/// 延后约 20ms 投递左方向键：必须等当前 TSF 编辑会话与宿主的组合提交完成后再注入，
+/// 否则 WebView2/Chromium 可能在本轮 keydown 尚未收尾时吞掉方向键或按旧选区处理。
+/// 投递前核对前台窗口未变化，避免用户已切换焦点时误把方向键发到别的应用。
+fn schedule_left_arrow(n: u8) -> bool {
+    let fg_raw = unsafe { GetForegroundWindow().0 as isize };
+    let spawned = std::thread::Builder::new()
+        .name("pengpai-pair-left".to_string())
+        .spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(20));
+            if fg_raw != 0 && unsafe { GetForegroundWindow().0 as isize } == fg_raw {
+                let _ = inject_left_arrow(n);
+            }
+        });
+    match spawned {
+        Ok(_) => true,
+        Err(_) => inject_left_arrow(n),
     }
 }
 

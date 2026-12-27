@@ -17,6 +17,7 @@
 //! `user open ...`、`user learn ...`、`user auto_phrase ...`、`user refresh ...`、
 //! `user worker schedule/start/done/collect ...`、`user flush sync ...`。
 
+use crate::custom_dicts::CustomDicts;
 use crate::trace;
 use pp_core::{
     AutoPhraseRequest, LearnRequest, LexiconError, PinyinHit, UserLexicon, UserWubiHit, WordState,
@@ -327,6 +328,8 @@ pub(crate) struct RuntimeUser {
     recent_dirty: bool,
     /// 当前查询的动态调频作用域（0 混输 / 1 纯五笔 / 2 纯拼音）；非混输键带控制字符前缀隔离。
     recent_scope: Cell<u8>,
+    /// 自定义 .ppwb 词库（dict.custom；列表顺序即优先级）。
+    custom: CustomDicts,
 }
 
 impl RuntimeUser {
@@ -348,6 +351,7 @@ impl RuntimeUser {
             recent_pending: RecentMap::default(),
             recent_dirty: false,
             recent_scope: Cell::new(RECENT_SCOPE_MIXED),
+            custom: CustomDicts::empty(),
         }
     }
 
@@ -375,6 +379,7 @@ impl RuntimeUser {
             recent_pending: RecentMap::default(),
             recent_dirty: false,
             recent_scope: Cell::new(RECENT_SCOPE_MIXED),
+            custom: CustomDicts::empty(),
         };
         let Some(d) = dir else {
             trace::trace!("user open svc={svc_id} status=no-path");
@@ -784,6 +789,30 @@ impl RuntimeUser {
         }
     }
 
+    /// 配置中的 dict.custom 变化时重载启用的自定义 .ppwb 词库（相对名解析到 <data>/dict）。
+    /// 仅 mmap 只读校验，不触碰用户词库；文件缺失/损坏跳过该词库，不影响输入。
+    pub(crate) fn set_custom_dicts(&mut self, specs: &[String]) {
+        let cleaned: Vec<String> = specs
+            .iter()
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty())
+            .collect();
+        if self.custom.specs() == cleaned.as_slice() {
+            return;
+        }
+        let data_dir = self.dir.as_deref().and_then(Path::parent);
+        let exe_dir = std::env::current_exe()
+            .ok()
+            .and_then(|p| p.parent().map(Path::to_path_buf));
+        self.custom = CustomDicts::load(&cleaned, data_dir, exe_dir.as_deref());
+        trace::trace!(
+            "user custom dicts svc={} enabled={} specs={}",
+            self.svc_id,
+            self.custom.len(),
+            cleaned.len()
+        );
+    }
+
     fn log_learn(&self, req: &LearnRequest, res: &Result<bool, LexiconError>) {
         let svc = self.svc_id;
         match res {
@@ -849,9 +878,39 @@ impl UserLexicon for RuntimeUser {
     }
 
     fn wubi_hits(&self, input: &str, now: u64, limit: usize) -> Vec<UserWubiHit> {
-        self.store
+        let hits = self
+            .store
             .as_ref()
-            .map_or_else(Vec::new, |s| s.wubi_hits(input, now, limit))
+            .map_or_else(Vec::new, |s| s.wubi_hits(input, now, limit));
+        if self.custom.is_empty() {
+            return hits;
+        }
+        let custom = self.custom.hits(input, limit);
+        if custom.is_empty() {
+            return hits;
+        }
+        // 同一文本在用户词库与自定义词库同时命中时只保留 bonus 更高的一条：
+        // 用户选中自定义词会学习进用户词库（初始权重 1、bonus 很小），若直接让用户命中覆盖
+        // 自定义命中，会把该词的优先级降回普通学习词并打乱自定义词库列表顺序。
+        let mut merged: HashMap<String, UserWubiHit> = HashMap::new();
+        for h in hits.into_iter().chain(custom) {
+            if let Some(old) = merged.get(&h.text) {
+                if (old.bonus, old.exact) >= (h.bonus, h.exact) {
+                    continue;
+                }
+            }
+            merged.insert(h.text.clone(), h);
+        }
+        let mut hits: Vec<UserWubiHit> = merged.into_values().collect();
+        hits.sort_by(|a, b| {
+            b.bonus
+                .cmp(&a.bonus)
+                .then_with(|| b.exact.cmp(&a.exact))
+                .then_with(|| a.text.cmp(&b.text))
+                .then_with(|| a.wubi_code.cmp(&b.wubi_code))
+        });
+        hits.truncate(limit);
+        hits
     }
 
     fn bonus_bound(&self, now: u64) -> Option<u32> {
@@ -1020,6 +1079,185 @@ mod tests {
             .with_state(State::new(&cfg_cn()).with_chinese(true));
         assert_eq!(type_at(&mut e, "wqiy ", 10), "你");
         let _ = std::fs::remove_dir_all(&tmp);
+    }
+
+    fn build_custom_ppwb(path: &Path, rows: &[(&str, &str, u32)]) {
+        let mut b = pp_dict::PpwbBuilder::new();
+        for (code, text, weight) in rows {
+            b.add(code, text, *weight, 0).unwrap();
+        }
+        let built = b.build().unwrap();
+        std::fs::write(path, &built.bytes).unwrap();
+    }
+
+    #[test]
+    fn custom_dicts_load_order_disable_invalid_and_prefix() {
+        let data = temp_dir("customdict");
+        let user_dir = data.join("user");
+        let dict_dir = data.join("dict");
+        std::fs::create_dir_all(&dict_dir).unwrap();
+        build_custom_ppwb(
+            &dict_dir.join("a.ppwb"),
+            &[("abcd", "自定义词甲", 10), ("abcx", "前缀词甲", 50)],
+        );
+        build_custom_ppwb(
+            &dict_dir.join("b.ppwb"),
+            &[("abcd", "自定义词乙", 60000), ("abcy", "前缀词乙", 5)],
+        );
+        std::fs::write(dict_dir.join("bad.ppwb"), b"not ppwb").unwrap();
+
+        let mut u = RuntimeUser::open_in(Some(user_dir), 40);
+        // 相对名解析到 <data>/dict；停用项(!)与损坏词库跳过；列表顺序即优先级。
+        u.set_custom_dicts(&[
+            "a.ppwb".to_string(),
+            "!b.ppwb".to_string(),
+            "bad.ppwb".to_string(),
+            "missing.ppwb".to_string(),
+        ]);
+        let hits = UserLexicon::wubi_hits(&u, "abcd", 1000, 50);
+        assert_eq!(hits.len(), 1, "{hits:?}");
+        assert_eq!(hits[0].text, "自定义词甲");
+        assert_eq!(hits[0].wubi_code, "abcd");
+        assert!(hits[0].exact);
+        assert_eq!(hits[0].flags & USER_FLAG_MANUAL, USER_FLAG_MANUAL);
+        // 前缀检索（1-3 位输入）也能命中自定义词条，并带回真实五笔码。
+        let prefix = UserLexicon::wubi_hits(&u, "abc", 1000, 50);
+        assert!(prefix
+            .iter()
+            .any(|h| h.text == "前缀词甲" && h.wubi_code == "abcx" && !h.exact));
+        assert!(!prefix.iter().any(|h| h.text == "自定义词乙"));
+
+        // 启用第二个词库：即使权重更高，列表靠前的词库仍优先；两条都保留。
+        u.set_custom_dicts(&["a.ppwb".to_string(), "b.ppwb".to_string()]);
+        let hits = UserLexicon::wubi_hits(&u, "abcd", 1000, 50);
+        let names: Vec<&str> = hits.iter().map(|h| h.text.as_str()).collect();
+        assert_eq!(names, vec!["自定义词甲", "自定义词乙"]);
+        assert!(hits[0].bonus > hits[1].bonus);
+        // 全部停用/清空后不再产生自定义命中（在用户学习之前验证，用户词库本身为空）。
+        u.set_custom_dicts(&["!a.ppwb".to_string(), "!b.ppwb".to_string()]);
+        assert!(UserLexicon::wubi_hits(&u, "abcd", 1000, 50).is_empty());
+        u.set_custom_dicts(&[]);
+        assert!(UserLexicon::wubi_hits(&u, "abcd", 1000, 50).is_empty());
+        u.set_custom_dicts(&["a.ppwb".to_string(), "b.ppwb".to_string()]);
+        // 用户选中过自定义词后学习进用户词库（低权重），不得把自定义词库的优先级覆盖掉。
+        assert_eq!(
+            UserLexicon::learn(
+                &mut u,
+                &LearnRequest {
+                    text: "自定义词甲".to_string(),
+                    wubi_code: Some("abcd".to_string()),
+                    pinyin_key: None,
+                    from_pinyin: false,
+                    now: 1000,
+                }
+            ),
+            Ok(true)
+        );
+        let hits = UserLexicon::wubi_hits(&u, "abcd", 1000, 50);
+        let names: Vec<&str> = hits.iter().map(|h| h.text.as_str()).collect();
+        assert_eq!(names, vec!["自定义词甲", "自定义词乙"]);
+        let prefix = UserLexicon::wubi_hits(&u, "abc", 1000, 50);
+        assert!(prefix.iter().any(|h| h.text == "前缀词甲"));
+        assert!(prefix.iter().any(|h| h.text == "前缀词乙"));
+
+        u.shutdown("test", 1001);
+        let _ = std::fs::remove_dir_all(&data);
+    }
+
+    #[test]
+    fn custom_dict_hits_reach_engine_wubi_candidates_in_order() {
+        let data = temp_dir("customengine");
+        let user_dir = data.join("user");
+        let dict_dir = data.join("dict");
+        std::fs::create_dir_all(&dict_dir).unwrap();
+        build_custom_ppwb(&dict_dir.join("a.ppwb"), &[("abcd", "自定义词甲", 10)]);
+        build_custom_ppwb(&dict_dir.join("b.ppwb"), &[("abcd", "自定义词乙", 60000)]);
+        let mut cfg = cfg_cn();
+        cfg.input.mixed_pinyin = false;
+        cfg.input.dynamic_freq = false;
+        let mut user = RuntimeUser::open_in(Some(user_dir), 41);
+        user.set_custom_dicts(&["a.ppwb".to_string(), "b.ppwb".to_string()]);
+        let mut engine = Engine::new(cfg.clone(), pp_core::WubiIndex::embedded(), None, user)
+            .with_state(State::new(&cfg).with_chinese(true));
+        let mut out = None;
+        for ch in "abcd".chars() {
+            out = Some(engine.process_key(&KeyEvent::char(ch), 1000));
+        }
+        let out = out.unwrap();
+        let texts: Vec<String> = out
+            .candidates
+            .items
+            .iter()
+            .map(|c| c.text.to_string())
+            .collect();
+        let ia = texts
+            .iter()
+            .position(|t| t == "自定义词甲")
+            .expect("自定义词甲应出现在候选中");
+        let ib = texts
+            .iter()
+            .position(|t| t == "自定义词乙")
+            .expect("自定义词乙应出现在候选中");
+        assert!(ia < ib, "列表优先级应保持: {texts:?}");
+        engine.user_mut().shutdown("test", 1002);
+        let _ = std::fs::remove_dir_all(&data);
+    }
+
+    struct EmptyPinyin;
+    impl pp_core::PinyinLookup for EmptyPinyin {
+        fn exact(&self, _key: &str, _kind: u16, _limit: usize) -> Vec<pp_core::PinyinHit> {
+            Vec::new()
+        }
+        fn prefix(&self, _prefix: &str, _kind: u16, _limit: usize) -> Vec<pp_core::PinyinHit> {
+            Vec::new()
+        }
+    }
+
+    #[test]
+    fn custom_dict_hits_enter_mixed_mode_wubi_channel() {
+        let data = temp_dir("custommixed");
+        let user_dir = data.join("user");
+        let dict_dir = data.join("dict");
+        std::fs::create_dir_all(&dict_dir).unwrap();
+        build_custom_ppwb(&dict_dir.join("a.ppwb"), &[("abcd", "自定义词甲", 10)]);
+        build_custom_ppwb(&dict_dir.join("b.ppwb"), &[("abcd", "自定义词乙", 60000)]);
+        let mut cfg = cfg_cn();
+        cfg.input.mixed_pinyin = true;
+        cfg.input.mixed_pinyin_full = true;
+        cfg.input.mixed_pinyin_initial = true;
+        cfg.input.dynamic_freq = false;
+        let mut user = RuntimeUser::open_in(Some(user_dir), 42);
+        user.set_custom_dicts(&["a.ppwb".to_string(), "b.ppwb".to_string()]);
+        let pinyin: &'static dyn pp_core::PinyinLookup = Box::leak(Box::new(EmptyPinyin));
+        let mut engine = Engine::new(
+            cfg.clone(),
+            pp_core::WubiIndex::embedded(),
+            Some(pinyin),
+            user,
+        )
+        .with_state(State::new(&cfg).with_chinese(true));
+        let mut out = None;
+        for ch in "abcd".chars() {
+            out = Some(engine.process_key(&KeyEvent::char(ch), 1000));
+        }
+        let out = out.unwrap();
+        let texts: Vec<String> = out
+            .candidates
+            .items
+            .iter()
+            .map(|c| c.text.to_string())
+            .collect();
+        let ia = texts
+            .iter()
+            .position(|t| t == "自定义词甲")
+            .expect("混合模式应含自定义词甲");
+        let ib = texts
+            .iter()
+            .position(|t| t == "自定义词乙")
+            .expect("混合模式应含自定义词乙");
+        assert!(ia < ib, "混合模式应保持列表优先级: {texts:?}");
+        engine.user_mut().shutdown("test", 1002);
+        let _ = std::fs::remove_dir_all(&data);
     }
 
     #[test]

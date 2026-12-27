@@ -1,7 +1,7 @@
 ; 鹏派五笔 Inno Setup 6 安装脚本（T4.1）
 ; 先运行 installer/build-installer.sh 生成 target\dist\PengPaiWubi\ 暂存目录（含 x64/x86 DLL、设置、
 ; 转换器、内置词库、许可证），再用 Inno Setup 6 的 ISCC.exe 编译本脚本产出
-; target\dist\PengPaiWubi-Setup-<版本>.exe（支持 /S 静默安装；卸载询问是否删除用户数据）。
+; target\dist\PengPaiWubi-Setup-<版本>.exe（支持 /S 静默安装；卸载询问是否保留用户数据，保留后提示目录并可打开备份）。
 
 #define MyAppName "鹏派五笔"
 #ifndef MyAppVersion
@@ -354,6 +354,8 @@ var
   DataDir: String;
   Resp: Integer;
   Err: String;
+  KeepUser: Boolean;
+  ResultCode: Integer;
 begin
   if CurUninstallStep = usUninstall then
   begin
@@ -373,14 +375,44 @@ begin
     DataDir := ExpandConstant('{userappdata}\PengPaiWubi');
     if DirExists(DataDir) then
     begin
+      KeepUser := True;
       if UninstallSilent then
-        Resp := IDNO
+        Log('保留用户词库与配置（静默卸载默认保留）: ' + DataDir)
       else
-        Resp := MsgBox('是否同时删除用户词库与配置？' + #13#10 + DataDir + #13#10 +
-          '选择“否”将保留用户词库与设置（推荐）。', mbConfirmation,
-          MB_YESNO or MB_DEFBUTTON2);
-      if Resp = IDYES then
-        DelTree(DataDir, True, True, True);
+      begin
+        Resp := MsgBox('是否保留用户词库与配置，供下次安装继续使用？' + #13#10 + DataDir + #13#10 +
+          '选择“是”保留（推荐）；选择“否”可删除这些数据。', mbConfirmation,
+          MB_YESNO or MB_DEFBUTTON1);
+        if Resp = IDNO then
+        begin
+          Resp := MsgBox('确定同时删除用户词库与配置？此操作不可恢复。' + #13#10 + DataDir, mbConfirmation,
+            MB_YESNO or MB_DEFBUTTON2);
+          if Resp = IDYES then
+            KeepUser := False;
+        end;
+      end;
+      if KeepUser then
+      begin
+        Log('user data kept: ' + DataDir);
+        if not UninstallSilent then
+        begin
+          Resp := MsgBox('已保留用户词库与配置。' + #13#10 + '词库目录：' + DataDir + #13#10#13#10 +
+            '是否现在打开该目录，便于查看和备份？' + #13#10 +
+            '下次安装鹏派五笔会自动继续使用这些数据。', mbInformation,
+            MB_YESNO or MB_DEFBUTTON1);
+          if Resp = IDYES then
+          begin
+            if not ShellExec('open', DataDir, '', '', SW_SHOW, ewNoWait, ResultCode) then
+              Log('open user data dir failed: ' + DataDir);
+          end;
+        end;
+      end
+      else
+      begin
+        Log('user data purge: ' + DataDir);
+        if not DelTree(DataDir, True, True, True) then
+          Log('purge user data failed: ' + DataDir);
+      end;
     end;
   end;
 end;

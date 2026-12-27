@@ -1701,7 +1701,11 @@ fn unbind_edit_sink(st: &State) {
 /// 把当前配置应用到引擎（`Engine::set_config`；模式位仍以 compartment 为准）。
 fn apply_config_to_engine(st: &State) {
     let cfg = st.config.borrow().config().clone();
-    st.engine.borrow_mut().set_config(cfg);
+    let custom = cfg.dict.custom.clone();
+    let mut engine = st.engine.borrow_mut();
+    // 先按最新 dict.custom 重载自定义 .ppwb 词库，再 set_config（会 bump revision 丢弃预测缓存）。
+    engine.user_mut().set_custom_dicts(&custom);
+    engine.set_config(cfg);
 }
 
 /// 记录当前生效配置摘要（不含路径等环境信息）。
