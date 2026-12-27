@@ -45,7 +45,7 @@ Windows 10/11 的 86 版五笔输入法，使用 Rust 编写，以 TSF 文本服
 
 ## 安装与卸载
 
-仓库不提交编译产物与安装包；可从源码构建，或使用项目 Releases 中提供的校验过的发行物（若尚未提供，请以源码构建为准）。
+仓库不提交编译产物与安装包；可从 [Gitee Releases](https://gitee.com/coolglay/pengpai-wubi/releases) 下载安装版（Setup EXE）或便携版（portable ZIP），并核对发布页与 `RELEASE-SHA256SUMS.txt` 中的 SHA-256；也可以从源码构建。
 
 - **安装包**：Inno Setup 编译产物，默认安装到 `%ProgramFiles%\PengPaiWubi`，写入 TSF COM/注册表并向当前用户注册键盘布局。
 - **便携/暂存目录**：运行目录内的 `pengpai-installer.exe install`（管理员），或用 `--source`、`--dest` 指定目录。
