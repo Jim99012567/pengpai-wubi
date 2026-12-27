@@ -6,7 +6,7 @@
 #      内置词库 dict/base_wubi86.ppwb+base_pinyin.pppy、licenses/）；
 #   3) 生成 SHA256SUMS.txt；
 #   4) 若找到 Inno Setup 6（ISCC.exe 环境变量 / PATH / 常见安装目录），
-#      编译 installer/PengPaiWubi.iss 产出 target/dist/PengPaiWubi-Setup-<版本>.exe；
+#      编译 installer/PengPaiWubi.iss 产出 target/dist/PengPaiWubi-Setup-<版本>-<渠道>.<构建号>.exe；
 #      否则给出 [skip] 说明并保留 staging（pengpai-installer.exe install 可直接用 staging 安装）。
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -24,7 +24,17 @@ if [ -z "$VERSION" ]; then
   echo "[fail] 无法从 Cargo.toml [workspace.package] 读取版本号" >&2
   exit 1
 fi
-SETUP_NAME="PengPaiWubi-Setup-${VERSION}.exe"
+# 渠道门禁：公开仓库源码默认只能构建 open 渠道；构建号由发布工具传入，默认 1。
+EXPECTED_CHANNEL="open"
+CHANNEL="${PP_CHANNEL:-$EXPECTED_CHANNEL}"
+if [ "$CHANNEL" != "$EXPECTED_CHANNEL" ]; then
+  echo "[fail] 本仓库只能构建 $EXPECTED_CHANNEL 渠道（收到 PP_CHANNEL=$CHANNEL）" >&2
+  exit 1
+fi
+BUILD_NUMBER="${PP_BUILD_NUMBER:-1}"
+case "$BUILD_NUMBER" in ''|*[!0-9]*) echo "[fail] PP_BUILD_NUMBER 必须是非负整数: $BUILD_NUMBER" >&2; exit 1;; esac
+BUILD_LABEL="${VERSION}-${CHANNEL}.${BUILD_NUMBER}"
+SETUP_NAME="PengPaiWubi-Setup-${BUILD_LABEL}.exe"
 
 need_files=(
   "$T_X64/pp_tsf.dll"
@@ -86,12 +96,32 @@ else
   echo "[fail] 缺少仓库根 LICENSE（GPL-3.0-only 全文）" >&2
   exit 1
 fi
+REPO_ROOT="$(cd "$ROOT/.." && pwd)"
+COMMIT="$(git -C "$REPO_ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
+BRANCH="$(git -C "$REPO_ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
+if [ -n "$(git -C "$REPO_ROOT" status --porcelain -- 源码 2>/dev/null)" ]; then SOURCE_CLEAN=false; else SOURCE_CLEAN=true; fi
+BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+if [ "$CHANNEL" = "open" ]; then FEATURES="text-import-only"; else FEATURES="full"; fi
+cat > "$STAGE/BUILD-INFO.txt" <<EOF
+product=PengPaiWubi
+channel=$CHANNEL
+version=$VERSION
+build_number=$BUILD_NUMBER
+build_label=$BUILD_LABEL
+branch=$BRANCH
+commit=$COMMIT
+source_clean=$SOURCE_CLEAN
+built_at=$BUILT_AT
+features=$FEATURES
+EOF
 
 ( cd target/dist && find PengPaiWubi -type f | sort | while IFS= read -r f; do sha256sum "$f"; done > SHA256SUMS.txt )
 echo "[ok] staging: $ROOT/$STAGE（$(find "$STAGE" -type f | wc -l | tr -d ' ') 个文件）"
+echo "[ok] build-info: $STAGE/BUILD-INFO.txt（channel=$CHANNEL label=$BUILD_LABEL commit=$COMMIT clean=$SOURCE_CLEAN）"
 echo "[ok] checksums: $ROOT/target/dist/SHA256SUMS.txt"
 
 ISCC_FOUND="${ISCC:-}"
+if [ "${PP_STAGE_ONLY:-0}" = "1" ]; then ISCC_FOUND=""; fi
 if [ -z "$ISCC_FOUND" ]; then
   for cand in \
     "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" \
@@ -105,8 +135,8 @@ if [ -z "$ISCC_FOUND" ]; then
 fi
 
 if [ -n "$ISCC_FOUND" ] && [ -f "$ISCC_FOUND" ]; then
-  echo "[build] 编译 Inno Setup: $ISCC_FOUND（MyAppVersion=$VERSION）"
-  "$ISCC_FOUND" "/DMyAppVersion=$VERSION" "installer/PengPaiWubi.iss"
+  echo "[build] 编译 Inno Setup: $ISCC_FOUND（MyAppVersion=$BUILD_LABEL）"
+  "$ISCC_FOUND" "/DMyAppVersion=$BUILD_LABEL" "installer/PengPaiWubi.iss"
   if [ ! -f "target/dist/$SETUP_NAME" ]; then
     echo "[fail] ISCC 未生成预期安装包 target/dist/$SETUP_NAME" >&2
     exit 1
