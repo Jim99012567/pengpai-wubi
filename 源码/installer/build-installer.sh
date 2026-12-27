@@ -121,8 +121,9 @@ echo "[ok] build-info: $STAGE/BUILD-INFO.txt（channel=$CHANNEL label=$BUILD_LAB
 echo "[ok] checksums: $ROOT/target/dist/SHA256SUMS.txt"
 
 ISCC_FOUND="${ISCC:-}"
-if [ "${PP_STAGE_ONLY:-0}" = "1" ]; then ISCC_FOUND=""; fi
-if [ -z "$ISCC_FOUND" ]; then
+if [ "${PP_STAGE_ONLY:-0}" = "1" ]; then
+  ISCC_FOUND=""
+elif [ -z "$ISCC_FOUND" ]; then
   for cand in \
     "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" \
     "/c/Program Files/Inno Setup 6/ISCC.exe" \
