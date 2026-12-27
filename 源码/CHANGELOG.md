@@ -7,6 +7,7 @@
 ### 变更
 
 - 构建脚本加入渠道门禁、构建号与 `BUILD-INFO.txt` 元数据：公开仓库仅允许构建 `open` 渠道，产物名格式为 `PengPaiWubi-Setup-<版本>-open.<构建号>.exe`，安装目录记录渠道、commit 与源码干净状态。
+- 官方发布流程会在打包前清洗 Release 二进制中内嵌的本机构建路径字符串（同长度替换，不改变程序逻辑），并在 `BUILD-INFO.txt` 记录 `binary_paths_sanitized=true`。
 
 ## [1.0.0] - 2026-12-26
 

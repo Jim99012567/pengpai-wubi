@@ -102,6 +102,7 @@ BRANCH="$(git -C "$REPO_ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null || echo un
 if [ -n "$(git -C "$REPO_ROOT" status --porcelain -- 源码 2>/dev/null)" ]; then SOURCE_CLEAN=false; else SOURCE_CLEAN=true; fi
 BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 if [ "$CHANNEL" = "open" ]; then FEATURES="text-import-only"; else FEATURES="full"; fi
+if [ "$CHANNEL" = "open" ] && [ "${PP_BINARY_SANITIZED:-false}" = "true" ]; then BINARY_SANITIZED=true; else BINARY_SANITIZED=false; fi
 cat > "$STAGE/BUILD-INFO.txt" <<EOF
 product=PengPaiWubi
 channel=$CHANNEL
@@ -113,6 +114,7 @@ commit=$COMMIT
 source_clean=$SOURCE_CLEAN
 built_at=$BUILT_AT
 features=$FEATURES
+binary_paths_sanitized=$BINARY_SANITIZED
 EOF
 
 ( cd target/dist && find PengPaiWubi -type f | sort | while IFS= read -r f; do sha256sum "$f"; done > SHA256SUMS.txt )
