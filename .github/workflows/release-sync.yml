@@ -1,0 +1,176 @@
+name: Sync Gitee release
+
+# Gitee 镜像只同步 Git 提交/分支/标签；本工作流把 Gitee Releases 的正文与附件补齐到 GitHub Releases。
+# 触发：1) Gitee 镜像推送 v*-open.* 标签（新版本自动发布）；
+#       2) master 更新时补齐 Gitee 最新发行版缺失的 GitHub Release（用于首次接入/补发）；
+#       3) 手动 workflow_dispatch 指定标签补发或重跑。
+on:
+  push:
+    branches: [master]
+    tags: ['v*-open.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Gitee release tag, e.g. v1.0.0-open.3'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gitee-release-sync-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  sync-release:
+    name: Sync Gitee release to GitHub
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve release tag and check existing GitHub release
+        id: meta
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          EVENT_TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "push" ] && [ "$REF_TYPE" = "branch" ]; then
+            TAG="$(git ls-remote --tags https://gitee.com/coolglay/pengpai-wubi.git 'refs/tags/v*-open.*' \
+              | awk '{print $2}' | sed 's#^refs/tags/##' | sed 's/\^{}$//' | sort -uV | tail -n 1)"
+          else
+            TAG="$EVENT_TAG"
+          fi
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-open\.[0-9]+$ ]]; then
+            echo "::error::Unsupported release tag: $TAG"
+            exit 1
+          fi
+          VER="${TAG#v}"
+          SETUP="PengPaiWubi-Setup-${VER}.exe"
+          PORTABLE="PengPaiWubi-${VER}-portable.zip"
+          SUMS="RELEASE-SHA256SUMS.txt"
+          SKIP=false
+          if [ "$EVENT_NAME" = "push" ] && [ "$REF_TYPE" = "branch" ]; then
+            names="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null || true)"
+            if printf '%s\n' "$names" | grep -Fxq "$SETUP" \
+              && printf '%s\n' "$names" | grep -Fxq "$PORTABLE" \
+              && printf '%s\n' "$names" | grep -Fxq "$SUMS"; then
+              SKIP=true
+              echo "GitHub release $TAG already has all assets; nothing to do on branch push."
+            fi
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "setup=$SETUP" >> "$GITHUB_OUTPUT"
+          echo "portable=$PORTABLE" >> "$GITHUB_OUTPUT"
+          echo "sums=$SUMS" >> "$GITHUB_OUTPUT"
+          echo "skip=$SKIP" >> "$GITHUB_OUTPUT"
+
+      - name: Download and verify Gitee release assets
+        id: verify
+        if: steps.meta.outputs.skip != 'true'
+        shell: bash
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          VER: ${{ steps.meta.outputs.version }}
+          SETUP: ${{ steps.meta.outputs.setup }}
+          PORTABLE: ${{ steps.meta.outputs.portable }}
+          SUMS: ${{ steps.meta.outputs.sums }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          base="https://gitee.com/coolglay/pengpai-wubi/releases/download/${TAG}"
+          for f in "$SETUP" "$PORTABLE" "$SUMS"; do
+            curl -fsSL --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 20 --max-time 420 -o "release-assets/$f" "$base/$f"
+            test -s "release-assets/$f"
+          done
+          cd release-assets
+          grep -Fq "  $SETUP" "$SUMS"
+          grep -Fq "  $PORTABLE" "$SUMS"
+          { grep -F "  $SETUP" "$SUMS"; grep -F "  $PORTABLE" "$SUMS"; } | sha256sum -c -
+          unzip -q "$PORTABLE" -d extracted
+          (cd extracted && sha256sum -c SHA256SUMS.txt)
+          info="extracted/PengPaiWubi/BUILD-INFO.txt"
+          grep -qx 'channel=open' "$info"
+          grep -qx "build_label=${VER}" "$info"
+          grep -qx 'source_clean=true' "$info"
+          grep -qx 'binary_paths_sanitized=true' "$info"
+          commit="$(sed -n 's/^commit=//p' "$info")"
+          if ! [[ "$commit" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Invalid commit in BUILD-INFO: $commit"
+            exit 1
+          fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          cd ..
+          git fetch --tags --force origin >/dev/null 2>&1 || true
+          git cat-file -e "${commit}^{commit}"
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            tag_commit="$(git rev-list -n 1 "refs/tags/${TAG}")"
+            if [ "$tag_commit" != "$commit" ]; then
+              echo "::error::Tag $TAG points to $tag_commit but BUILD-INFO commit is $commit"
+              exit 1
+            fi
+          fi
+
+      - name: Prepare GitHub release notes from CHANGELOG
+        if: steps.meta.outputs.skip != 'true'
+        shell: bash
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          set -euo pipefail
+          VER="${TAG#v}"
+          awk -v marker="## [${VER}]" '
+            /^## \[/ {
+              if (found) exit
+              if (index($0, marker) == 1) { found=1; print; next }
+            }
+            found { print }
+          ' 源码/CHANGELOG.md > changelog-section.md
+          test -s changelog-section.md
+          {
+            echo "Gitee 发行页：https://gitee.com/coolglay/pengpai-wubi/releases/tag/${TAG}"
+            echo
+            cat changelog-section.md
+            echo
+            echo "## 发布文件与校验和（SHA-256）"
+            echo
+            echo '```'
+            cat "release-assets/RELEASE-SHA256SUMS.txt"
+            echo '```'
+            echo
+            echo "本发行版由 GitHub Actions 从 Gitee Release 自动同步；附件字节与 Gitee 发行版一致。"
+          } > release-notes.md
+
+      - name: Publish GitHub release and upload assets
+        if: steps.meta.outputs.skip != 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          VER: ${{ steps.meta.outputs.version }}
+          SETUP: ${{ steps.meta.outputs.setup }}
+          PORTABLE: ${{ steps.meta.outputs.portable }}
+          SUMS: ${{ steps.meta.outputs.sums }}
+          RELEASE_COMMIT: ${{ steps.verify.outputs.commit }}
+        run: |
+          set -euo pipefail
+          TITLE="鹏派五笔 ${VER}（开源版）"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes-file release-notes.md
+          else
+            if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+              gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --title "$TITLE" --notes-file release-notes.md
+            else
+              gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --title "$TITLE" --notes-file release-notes.md --target "$RELEASE_COMMIT"
+            fi
+          fi
+          gh release upload "$TAG" "release-assets/$SETUP" "release-assets/$PORTABLE" "release-assets/$SUMS" --repo "$GITHUB_REPOSITORY" --clobber
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest
