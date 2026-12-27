@@ -1836,7 +1836,7 @@ mod tests {
     }
 
     #[test]
-    fn manual_phrase_ranks_first_and_commits_even_with_recent_base() {
+    fn manual_phrase_survives_weak_filter_but_recent_base_phrases_rank_first() {
         let dir = temp_dir("manual_weibo");
         let u = RuntimeUser::open_in(Some(dir.clone()), 51);
         let cfg = cfg_cn();
@@ -1861,10 +1861,13 @@ mod tests {
             last = Some(e.process_key(&KeyEvent::char(ch), 100));
         }
         let out = last.unwrap();
-        assert_eq!(out.candidates.items[0].text.as_ref(), "微博");
-        assert_eq!(out.candidates.items[0].source.label(), "user");
-        // 空格选出第一候选「微博」；即使系统「躯干/微雨」更近期也不被埋到后续页。
-        assert_eq!(type_at(&mut e, "tmfg ", 101), "微博");
+        // 动态调频优先：近期选中的「躯干」第一、「微雨」第二；MANUAL 弱词「微博」不得被过滤，保留第三。
+        assert_eq!(out.candidates.items[0].text.as_ref(), "躯干");
+        assert_eq!(out.candidates.items[1].text.as_ref(), "微雨");
+        assert_eq!(out.candidates.items[2].text.as_ref(), "微博");
+        assert_eq!(out.candidates.items[2].source.label(), "user");
+        // 仍可用数字键选出第三候选「微博」（不会因弱词过滤消失）。
+        assert_eq!(type_at(&mut e, "tmfg3", 101), "微博");
         assert_eq!(
             e.user()
                 .store()

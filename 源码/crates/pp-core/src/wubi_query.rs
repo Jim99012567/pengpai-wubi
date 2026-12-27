@@ -355,18 +355,9 @@ pub fn merge_user_wubi_hits_with_boost(
         if !h.pinyin_key.is_empty() {
             cand = cand.with_pinyin(h.pinyin_key.as_str());
         }
-        // 手工造词的多字词（MANUAL，非导入/自动学习）到全码精确命中时置顶：即使系统词近期常用，
-        // 自定义词组也不能被动态调频挤到后续页/不可见。自动学习多字词仍保留 recent 排序。
-        // 与接受阶段同一豁免条件：仅同码内置词组冲突时 MANUAL 多字精确命中置顶（不抢常用单字首选）。
-        let manual_exact = exact_hit
-            && base_phrase_best.is_some()
-            && (h.flags & MANUAL_FLAG) != 0
-            && h.text.chars().count() > 1;
-        let recent = if manual_exact {
-            u32::MAX
-        } else {
-            boost.recent_rank(&cand.text)
-        };
+        // 手工多字词只豁免弱词过滤（保证可输入），不再用人为最大 recent 强制压过动态调频：
+        // 同码基础字/词近期被选中时按真实累计频次排序；无近期记录时仍由 exact 层的 User 优先规则排在基础词组前。
+        let recent = boost.recent_rank(&cand.text);
         if exact_hit {
             exact.push((recent, cand));
         } else {
@@ -2114,14 +2105,53 @@ mod tests {
     }
 
     #[test]
-    fn manual_phrase_exact_ranks_before_recent_base_phrase() {
+    fn manual_phrase_exact_ranks_after_recent_base_phrase() {
         let base = q("xtgf");
         let mut manual = uh("好中", "xtgf", 8, true, "hao'zhong");
         manual.flags = 1 << 0;
         let recent = RecentBoost("终于", 2_300_000_000);
         let merged = merge_user_wubi_hits_with_boost(base, "xtgf", &[manual], 100, &recent);
-        assert_eq!(merged.candidates[0].text.as_ref(), "好中");
-        assert_eq!(merged.candidates[0].source, Source::User);
-        assert_eq!(merged.candidates[1].text.as_ref(), "终于");
+        // 动态调频优先：同码基础词组近期多次选中时排第一；手工词仍保留在候选中可选。
+        assert_eq!(merged.candidates[0].text.as_ref(), "终于");
+        assert_eq!(merged.candidates[1].text.as_ref(), "好中");
+        assert_eq!(merged.candidates[1].source, Source::User);
+    }
+
+    #[test]
+    fn recent_base_character_beats_same_code_manual_words_nnnn() {
+        // 真实用户库 nnnn 同码含多条手工/导入词组；已 的累计频次必须能把它排到第一。
+        let base = q("nnnn");
+        let mut kuai = uh("快快快", "nnnn", 1317 * 8, true, "kuai'kuai'kuai");
+        kuai.flags = (1 << 0) | (1 << 5); // MANUAL | IMPORTED
+        let mut meng = uh("懵懵懂懂", "nnnn", 740 * 8, true, "meng'meng'dong'dong");
+        meng.flags = (1 << 0) | (1 << 5);
+        let recent = RecentBoost("已", 27 * 64_000_000);
+        let merged = merge_user_wubi_hits_with_boost(base, "nnnn", &[kuai, meng], 100, &recent);
+        assert_eq!(merged.candidates[0].text.as_ref(), "已");
+        assert_eq!(merged.candidates[0].source, Source::WubiFull);
+        assert!(merged
+            .candidates
+            .iter()
+            .any(|c| &*c.text == "快快快" && c.source == Source::User));
+        assert!(merged
+            .candidates
+            .iter()
+            .any(|c| &*c.text == "懵懵懂懂" && c.source == Source::User));
+    }
+
+    #[test]
+    fn recent_base_phrase_beats_same_code_manual_imported_word_harb() {
+        // harb：内置词组「虚报」近期选中后应排第一；同码手工导入「瞒报」不得用假 recent 压住它。
+        let base = q("harb");
+        let mut manual = uh("瞒报", "harb", 1074 * 8, true, "man'bao");
+        manual.flags = (1 << 0) | (1 << 5); // MANUAL | IMPORTED
+        let recent = RecentBoost("虚报", 4 * 64_000_000);
+        let merged = merge_user_wubi_hits_with_boost(base, "harb", &[manual], 100, &recent);
+        assert_eq!(merged.candidates[0].text.as_ref(), "虚报");
+        assert_eq!(merged.candidates[0].source, Source::WubiPhrase);
+        assert!(merged
+            .candidates
+            .iter()
+            .any(|c| &*c.text == "瞒报" && c.source == Source::User));
     }
 }
