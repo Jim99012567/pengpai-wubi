@@ -36,7 +36,7 @@ WizardStyle=modern
 SetupIconFile=..\assets\brand\pengpai.ico
 WizardSmallImageFile=..\assets\brand\wizard_small_110.bmp
 UninstallDisplayName={#MyAppName}
-UninstallDisplayIcon={app}\{#MyAppExeName}
+UninstallDisplayIcon={app}\pengpai.ico
 SetupLogging=yes
 ; 升级时由 Inno 结束占用句柄/重启管理器处理；T4.2 的 *.old 占位由 pengpai-installer install 处理
 ; （本脚本直接覆盖文件，若 DLL 被占用需先关闭使用中的应用或由 CloseApplications 处理）。
