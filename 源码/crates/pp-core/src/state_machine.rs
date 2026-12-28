@@ -29,7 +29,8 @@
 //! 与既有配置开关的对应（§5.6）：
 //! - `input.auto_commit_unique4`（默认 true）：输入到第 4 码且**无 Z 通配**、候选恰好 1 条时立即上屏；
 //! - `input.beep_on_invalid`（默认 true）：空码/`z` 溢流/缓冲已满/二三候选缺位时 `EngineOutput.beep = true`；
-//! - `input.cancel_on_empty`（默认 false）：产生空码时若为 true 立即清缓冲结束组合（仍蜂鸣）；
+//! - `input.cancel_on_empty`（默认 false）：产生空码且没有更长可续写编码时，若为 true 立即清缓冲结束组合（仍蜂鸣）；
+//!   仍是合法五笔前缀/拼音续写前缀（如 `esm` → `esmq`）时保留缓冲，避免吞掉后续按键；
 //! - `input.fifth_commits_first` / `input.auto_commit_first4`（默认 false）：缓冲已满 4 码时，任一开启则
 //!   上屏当前页首选并以新字母开启新组合（连打首选上屏；四码非唯一时先展示候选可选，不立即提交）；
 //! - `input.punct_auto_commit` / `input.punct_auto_pair` / `input.digit_period_as_dot` / `input.chinese_punct` / `input.full_width`：见 [`crate::punct`]；
@@ -366,6 +367,24 @@ impl Ctx<'_, '_> {
             }
             QuerySet::Wubi(wq)
         }
+    }
+
+    /// 当前缓冲是否仍可继续输入成更长的编码。
+    /// 五笔：1–3 位合法前缀可续成单字全码或四码词组；含 z 且启用通配时保守视为可继续。
+    /// 混输开启时另查拼音词典是否有更长全拼/简拼键。
+    fn input_can_continue(&self, input: &str) -> bool {
+        let extends_wubi = if input.is_empty() || input.len() >= WUBI_CODE_LEN {
+            false
+        } else if input.bytes().all(|b| (b'a'..=b'y').contains(&b)) {
+            self.index.has_longer_code_prefix(input)
+        } else {
+            self.cfg.input.z_wildcard && input.bytes().all(|b| b.is_ascii_lowercase())
+        };
+        extends_wubi
+            || (self.mixed_active()
+                && self
+                    .pinyin
+                    .is_some_and(|p| pinyin_has_longer_continuation(input, p)))
     }
 
     /// 混输结果并入用户五笔命中：仅当用户层新增了候选时才重建合并列表
@@ -863,7 +882,8 @@ fn after_input(mut n: State, cx: &Ctx) -> (State, EngineOutput) {
         QuerySet::Wubi(wq) => {
             if wq.invalid_input || wq.z_overflow || wq.is_no_match() {
                 let beep = cx.cfg.input.beep_on_invalid;
-                if cx.cfg.input.cancel_on_empty {
+                let terminal = wq.invalid_input || wq.z_overflow;
+                if cx.cfg.input.cancel_on_empty && (terminal || !cx.input_can_continue(&n.buffer)) {
                     n.buffer.clear();
                     n.page = 0;
                     let out = cx.render_idle(&n, true, beep);
@@ -891,7 +911,11 @@ fn after_input(mut n: State, cx: &Ctx) -> (State, EngineOutput) {
             // 混输：五笔 + 拼音都没有候选才算空码
             if mq.candidates.is_empty() {
                 let beep = cx.cfg.input.beep_on_invalid;
-                if cx.cfg.input.cancel_on_empty {
+                let terminal = mq
+                    .wubi
+                    .as_ref()
+                    .is_some_and(|w| w.invalid_input || w.z_overflow);
+                if cx.cfg.input.cancel_on_empty && (terminal || !cx.input_can_continue(&n.buffer)) {
                     n.buffer.clear();
                     n.page = 0;
                     let out = cx.render_idle(&n, true, beep);
@@ -1662,6 +1686,38 @@ mod tests {
         let (s2, out2) = press(&s, ' ', &c);
         assert_eq!(commit_text(&out2), Some("工"));
         assert_eq!(s2.buffer, "");
+    }
+
+    #[test]
+    fn cancel_on_empty_keeps_valid_phrase_prefix() {
+        // cancel_on_empty 不能把仍可续成完整词组的五笔前缀（esm → esmq）清空。
+        let mut c = cfg();
+        c.input.cancel_on_empty = true;
+        let mut st = cn(&c);
+        for ch in "esm".chars() {
+            let (s, out) = press(&st, ch, &c);
+            st = s;
+            if ch == 'm' {
+                assert!(out.consumed && out.beep);
+                assert_eq!(st.buffer, "esm");
+                assert!(out.candidates.is_empty());
+                assert_eq!(out.composition.as_ref().unwrap().text, "esm");
+            }
+        }
+        let (s, out) = press(&st, 'q', &c);
+        assert_eq!(s.buffer, "esmq");
+        assert!(!out.beep);
+        assert!(texts(&out.candidates).contains(&"采购"));
+        let (s, out) = press(&s, ' ', &c);
+        assert_eq!(commit_text(&out), Some("采购"));
+        assert!(s.buffer.is_empty());
+
+        // 真正不可续写的四码空码仍按 cancel_on_empty 立即清缓冲。
+        let mut st = cn(&c);
+        for ch in "abcd".chars() {
+            st = press(&st, ch, &c).0;
+        }
+        assert!(st.buffer.is_empty());
     }
 
     #[test]

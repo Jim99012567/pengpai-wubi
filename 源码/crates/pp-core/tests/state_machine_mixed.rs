@@ -508,6 +508,24 @@ fn auto_commit_first4_commits_nonunique_wubi_in_mixed() {
 }
 
 #[test]
+fn cancel_on_empty_keeps_wubi_phrase_prefix_in_mixed() {
+    // 混输下 esm 暂无候选，但仍是词组 采购/采风（esmq）的有效前缀，不应清空缓冲。
+    let mut c = cfg();
+    c.input.cancel_on_empty = true;
+    let m = MockPinyin::default_table();
+    let (st, o) = type_str(&cn(&c), "esm", &c, &m);
+    assert_eq!(st.buffer, "esm");
+    assert!(o.beep);
+    assert!(o.candidates.is_empty());
+    assert!(o.composition.is_some());
+    let (st, o) = type_str(&st, "q", &c, &m);
+    assert_eq!(st.buffer, "esmq");
+    assert!(texts(&o.candidates.items).contains(&"采购"));
+    let (_st, o) = type_str(&st, " ", &c, &m);
+    assert_eq!(commit_text(&o), Some("采购"));
+}
+
+#[test]
 fn no_match_beep_and_cancel_on_empty_in_mixed() {
     let mut c = cfg();
     c.input.auto_commit_unique4 = false; // vvvv 是唯一四码；关闭后验证「无候选保留缓冲」

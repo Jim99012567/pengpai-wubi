@@ -149,6 +149,19 @@ impl WubiPhrases {
             .iter()
             .map(move |e| (self.entry_text(e), e.weight))
     }
+
+    /// 是否存在编码以 `prefix` 开头且更长的词组（`prefix` 为 1–3 位小写 a–y）。
+    /// 用于空码取消判定：当前前缀虽无候选，但继续输入可成为完整四码词组时不能清空缓冲。
+    pub fn has_longer_prefix(&self, prefix: &str) -> bool {
+        if prefix.is_empty() || prefix.len() >= 4 {
+            return false;
+        }
+        let start = self.entries.partition_point(|e| &*e.code < prefix);
+        self.entries.get(start).is_some_and(|e| {
+            let code: &str = &e.code;
+            code.len() > prefix.len() && code.starts_with(prefix)
+        })
+    }
 }
 
 #[cfg(test)]

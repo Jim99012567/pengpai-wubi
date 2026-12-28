@@ -2,6 +2,14 @@
 
 鹏派五笔自 1.0.0 起采用语义化版本号，并按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 的结构记录每次公开发布的变更。
 
+## [1.0.0-open.4] - 2026-12-28
+
+### 修复
+
+- 空码取消（`input.cancel_on_empty`）不再吞掉仍可续写的编码前缀：输入 `esm` 时虽暂无候选，但它是四码词组 `esmq`（采购/采风）的合法前缀，开启空码取消后旧逻辑会立即清空缓冲，导致后续 `q` 被当成单键简码；现在保留缓冲并蜂鸣，继续输入 `esmq` 可正常出词并上屏「采购」。
+- 非法输入与 Z 溢流仍按原规则立即取消；真正不可续写的空码（如四码 `abcd`、关闭万能键时的 `z`）仍立即清空缓冲。混输下同时检查拼音是否存在更长续写键。
+- 新增纯五笔 `esmq` 与混输 `esmq` 回归测试；`esm` 空码蜂鸣保留、四码不可续写清空、真实宿主 `esmq ` → 采购 均已验证。
+
 ## [1.0.0-open.3] - 2026-12-27
 
 ### 新增
@@ -81,6 +89,7 @@
 - 简繁转换未启用；部分第三方宿主的光标回退与兼容性受平台/宿主实现限制。
 - 部分安装/卸载边界（真实多账户提升卸载、离线或无权访问的用户 Hive）保留为后续验证项。
 
+[1.0.0-open.4]: https://gitee.com/coolglay/pengpai-wubi/releases/tag/v1.0.0-open.4
 [1.0.0-open.3]: https://gitee.com/coolglay/pengpai-wubi/releases/tag/v1.0.0-open.3
 [1.0.0-open.2]: https://gitee.com/coolglay/pengpai-wubi/releases/tag/v1.0.0-open.2
 [1.0.0-open.1]: https://gitee.com/coolglay/pengpai-wubi/releases/tag/v1.0.0-open.1

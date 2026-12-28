@@ -112,11 +112,11 @@ bash installer/build-installer.sh --no-build
 
 以下数值由 1.0.0 发布前的 release 构建产生（之后随代码变化可能不同）；完整检查脚本会校验本 README 的两处声明与当前产物一致。
 
-- TSF DLL 体积 x64 1,169,408 B（x86_64-pc-windows-msvc，release）/ x86 987,648 B（i686-pc-windows-msvc，release）。
+- TSF DLL 体积 x64 1,170,432 B（x86_64-pc-windows-msvc，release）/ x86 988,672 B（i686-pc-windows-msvc，release）。
 
 | 产物 | 实测大小 |
 |---|---|
-| TSF DLL x64 / x86 | **1,169,408 B / 987,648 B** |
+| TSF DLL x64 / x86 | **1,170,432 B / 988,672 B** |
 
 ## 数据与许可证
 

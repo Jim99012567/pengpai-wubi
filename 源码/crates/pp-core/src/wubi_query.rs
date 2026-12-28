@@ -756,6 +756,25 @@ impl<'a> WubiIndex<'a> {
         &chars[start..end]
     }
 
+    /// `input` 是否仍可继续输入成更长的确定五笔码（1–3 位小写 a–y）。
+    /// 当前前缀可能暂时没有候选（例如 `esm`），但后续输入可组成单字全码或四码词组（`esmq`）。
+    pub fn has_longer_code_prefix(&self, input: &str) -> bool {
+        if input.is_empty()
+            || input.len() >= MAX_CODE_LEN
+            || !input.bytes().all(|b| (b'a'..=b'y').contains(&b))
+        {
+            return false;
+        }
+        if self
+            .char_range(input)
+            .iter()
+            .any(|e| e.code.len() > input.len())
+        {
+            return true;
+        }
+        self.phrases().is_some_and(|p| p.has_longer_prefix(input))
+    }
+
     /// 无 `z` 的确定码查询（`code` 仅含 `a`–`y`、长度 1–4）。
     fn scan_concrete(&'a self, code: &str, boost: &dyn CandidateBoost, hits: &mut Hits<'a>) {
         let l = code.len();
@@ -1219,6 +1238,17 @@ mod tests {
     }
 
     use Source::{WubiFull, WubiJian1, WubiJian2, WubiJian3, WubiPhrase, WubiPrefix};
+
+    #[test]
+    fn longer_code_prefix_detects_phrase_continuation() {
+        let i = idx();
+        // esm 本身无候选，但可续成四码词组 esmq（采购/采风）。
+        assert!(q("esm").is_no_match());
+        assert!(i.has_longer_code_prefix("esm"));
+        assert!(!i.has_longer_code_prefix("esmq"));
+        assert!(!i.has_longer_code_prefix(""));
+        assert!(!i.has_longer_code_prefix("zz"));
+    }
 
     #[test]
     fn golden_single_letter_a() {
