@@ -3,6 +3,7 @@
 Windows 10/11 的 86 版五笔输入法，使用 Rust 编写，以 TSF 文本服务方式同时提供 x64 与 x86 支持。项目包含五笔拼音混输、自绘候选窗、状态栏、托盘、造词面板、设置程序、词库管理与安装器。
 
 - 当前版本：**1.0.0**
+- 最新开源发行：**1.0.0-open.4**（2026-12-28，修复空码取消误吞词组前缀）— [发行页](https://gitee.com/coolglay/pengpai-wubi/releases/tag/v1.0.0-open.4)
 - 开源许可证：[GPL-3.0-only](LICENSE)
 - 项目仓库：<https://gitee.com/coolglay/pengpai-wubi>
 - 更新日志：[源码/CHANGELOG.md](源码/CHANGELOG.md)
