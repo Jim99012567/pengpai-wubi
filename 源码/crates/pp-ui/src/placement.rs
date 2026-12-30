@@ -345,8 +345,18 @@ mod tests {
 
     #[test]
     fn pinned_popup_position_and_roundtrip() {
-        // 96 DPI：直接使用逻辑坐标；单屏内不夹取。
-        let (x, y) = (600, 300);
+        // 以实际主屏工作区取一个能容纳窗口的中心点，避免依赖 CI 屏幕分辨率。
+        let work = work_area_for_rect(rc(0, 0, 1, 1));
+        let avail_w = (work.right - work.left).max(1);
+        let avail_h = (work.bottom - work.top).max(1);
+        let place_in_work = |w: i32, h: i32| -> (i32, i32) {
+            (
+                work.left + ((avail_w - w) / 2).max(0),
+                work.top + ((avail_h - h) / 2).max(0),
+            )
+        };
+        // 96 DPI：直接使用逻辑坐标；工作区内往返不变。
+        let (x, y) = place_in_work(300, 56);
         let (lx, ly) = popup_config_pos(x, y, 96);
         assert_eq!((lx, ly), (x, y));
         assert_eq!(
@@ -355,16 +365,17 @@ mod tests {
         );
         // 缺任一坐标 → 未固定。
         assert_eq!(pinned_popup_position(Some(lx), None, (300, 56), 96), None);
-        // 150%：逻辑坐标 ×1.5；往返误差 ≤1px。
+        // 150%：逻辑坐标 ×1.5；工作区内往返误差 ≤1px。
+        let (px, py) = place_in_work(450, 84);
+        let (lx, ly) = popup_config_pos(px, py, 144);
+        let got = pinned_popup_position(Some(lx), Some(ly), (450, 84), 144).unwrap();
+        assert!((got.0 - px).abs() <= 1, "got={got:?} want=({px},{py})");
+        assert!((got.1 - py).abs() <= 1, "got={got:?} want=({px},{py})");
+        // 纯缩放换算样例（不经过工作区夹取）。
         let (lx, ly) = popup_config_pos(900, 450, 144);
         assert_eq!((lx, ly), (600, 300));
-        assert_eq!(
-            pinned_popup_position(Some(lx), Some(ly), (450, 84), 144),
-            Some((900, 450))
-        );
         // 越界（极值）→ 夹回工作区。
         let got = pinned_popup_position(Some(99999), Some(99999), (300, 56), 96).unwrap();
-        let work = work_area_for_rect(rc(0, 0, 1, 1));
         assert!(
             got.0 >= work.left && got.0 + 300 <= work.right,
             "got={got:?} work={work:?}"
