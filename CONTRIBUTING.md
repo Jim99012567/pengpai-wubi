@@ -46,8 +46,13 @@ bash scripts/audit.sh full
 
 ## 版本与发布流程
 
-- 版本号遵循语义化版本（SemVer）：不兼容变更升主版本，向后兼容功能升次版本，修复升补丁版本。
-- 发布前同步更新：`源码/Cargo.toml` 的 `[workspace.package].version`、`源码/installer/PengPaiWubi.iss` 的默认 `MyAppVersion`（构建脚本会从 Cargo.toml 注入实际版本）、`源码/Cargo.lock`。
+- 基础版本号遵循语义化版本（SemVer，`MAJOR.MINOR.PATCH`）：
+  - 仅包含向后兼容的 bug 修复：升 PATCH（如 `1.0.1`）；
+  - 包含向后兼容的新功能：升 MINOR（如 `1.1.0`）；
+  - 包含不兼容变更：升 MAJOR（如 `2.0.0`）。
+- 发布标签中的 `-open.N` 是公开渠道构建序号，不替代基础版本号；发版前先确定基础版本是否升级，再同步更新版本文件。
+- 大版本升级（如 `1.x → 2.x`）须在发布前确认。
+- 发布前同步更新：`源码/Cargo.toml` 的 `[workspace.package].version`、`源码/installer/PengPaiWubi.iss` 的默认 `MyAppVersion`（构建脚本会从 Cargo.toml 注入实际版本）、`源码/Cargo.lock`、`源码/fuzz/Cargo.lock`；版本号若改变默认空种子元数据，需重新生成并更新 `源码/scripts/open-seed.sha256`。
 - 将 `源码/CHANGELOG.md` 的 `[未发布]` 条目整理为带日期的新版本小节，并在提交/标签中保持一致。
 - 运行完整检查、审计与安装包构建；记录产物校验和与已知限制。
 - 发布标签建议使用 `vX.Y.Z`，并附对应更新日志。
