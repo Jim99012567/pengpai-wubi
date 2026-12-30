@@ -745,7 +745,7 @@ fn parse_user_sim_spec(text: &str) -> Result<Vec<UserOp>, String> {
                 if parts.len() != 2 {
                     return Err(at("now 需要 1 个参数".to_string()));
                 }
-                UserOp::Now(parse_user_num::<u64>(parts[1], "now").map_err(&at)?)
+                UserOp::Now(parse_user_num::<u64>(parts[1], "now").map_err(at)?)
             }
             "learn" => {
                 if !(5..=6).contains(&parts.len()) {
@@ -757,8 +757,8 @@ fn parse_user_sim_spec(text: &str) -> Result<Vec<UserOp>, String> {
                     text: parts[1].to_string(),
                     code: parse_opt_field(parts[2]),
                     pinyin: parse_opt_field(parts[3]),
-                    flags: parse_user_num::<u16>(parts[4], "flags").map_err(&at)?,
-                    now: parse_now_opt(parts.get(5).copied()).map_err(&at)?,
+                    flags: parse_user_num::<u16>(parts[4], "flags").map_err(at)?,
+                    now: parse_now_opt(parts.get(5).copied()).map_err(at)?,
                 }
             }
             "upsert" => {
@@ -771,9 +771,9 @@ fn parse_user_sim_spec(text: &str) -> Result<Vec<UserOp>, String> {
                     text: parts[1].to_string(),
                     code: parse_opt_field(parts[2]),
                     pinyin: parse_opt_field(parts[3]),
-                    weight: parse_user_num::<u32>(parts[4], "weight").map_err(&at)?,
-                    flags: parse_user_num::<u16>(parts[5], "flags").map_err(&at)?,
-                    now: parse_now_opt(parts.get(6).copied()).map_err(&at)?,
+                    weight: parse_user_num::<u32>(parts[4], "weight").map_err(at)?,
+                    flags: parse_user_num::<u16>(parts[5], "flags").map_err(at)?,
+                    now: parse_now_opt(parts.get(6).copied()).map_err(at)?,
                 }
             }
             "delete" => {
@@ -783,14 +783,14 @@ fn parse_user_sim_spec(text: &str) -> Result<Vec<UserOp>, String> {
                 UserOp::Delete {
                     text: parts[1].to_string(),
                     code: parse_opt_field(parts[2]),
-                    now: parse_now_opt(parts.get(3).copied()).map_err(&at)?,
+                    now: parse_now_opt(parts.get(3).copied()).map_err(at)?,
                 }
             }
             "flush" => {
                 if parts.len() > 2 {
                     return Err(at("flush 至多 1 个参数 [now]".to_string()));
                 }
-                UserOp::Flush(parse_now_opt(parts.get(1).copied()).map_err(&at)?)
+                UserOp::Flush(parse_now_opt(parts.get(1).copied()).map_err(at)?)
             }
             "refresh" => {
                 if parts.len() != 1 {
