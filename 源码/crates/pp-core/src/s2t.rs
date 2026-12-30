@@ -278,7 +278,7 @@ mod tests {
     fn committed_table_matches_opencc_samples_and_counts() {
         let src = include_str!("../../../data/s2t/s2t.tsv");
         let t = S2tTable::from_tsv(src).expect("data/s2t/s2t.tsv 应可解析");
-        assert_eq!(t.len(), 53_076);
+        assert_eq!(t.len(), 53_075);
         assert_eq!(t.max_key_chars(), 16);
         for (simp, trad) in [
             ("国", "國"),

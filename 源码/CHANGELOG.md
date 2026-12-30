@@ -7,7 +7,7 @@
 ### 新增
 
 - 繁体输出：设置「常规」页的「繁体输出」复选框恢复可用（默认关闭），并新增可配置快捷键「简繁切换键」（默认 `Ctrl+Shift+F`，按键页可改）；配置热重载会在 1–2 秒内同步运行模式。
-- 简繁映射采用 BYVoid/OpenCC `ver.1.1.9`（Apache-2.0）的 `STCharacters` + `STPhrases` 首选值，随包新增 `dict/base_s2t.tsv`（53,076 条：单字 3,980 / 词组 49,096），由引擎按需懒加载；未嵌入 DLL。
+- 简繁映射采用 BYVoid/OpenCC `ver.1.1.9`（Apache-2.0）的 `STCharacters` + `STPhrases` 首选值，随包新增 `dict/base_s2t.tsv`（53,075 条：单字 3,980 / 词组 49,095），由引擎按需懒加载；未嵌入 DLL。
 - 候选窗文本、上屏文本与造词面板同步转换；用户词库学习、动态调频与自动造词内部词条仍保持简体，切回简体不会残留繁体记录；标点、全角字符与 ASCII 原样保留。
 - 新增 OpenCC 许可证与作者登记（`源码/data/LICENSES/opencc.md`、`opencc-LICENSE.txt`、`opencc-AUTHORS.txt`），生成脚本 `源码/scripts/gen-s2t.py` 可复现映射表。
 

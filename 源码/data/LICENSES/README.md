@@ -17,7 +17,7 @@
 
 - `cargo run -p dict-builder -- check-wubi86`：校验 `data/wubi86/` 全部表（格式、码字符合法、长度、一级简码 25 条、二三级简码覆盖与有序、统计）。
 - `cargo run -p dict-builder -- check-pinyin`：校验 `data/pinyin/` 三表（音节表规范/别名、单字与词表拼音均为规范音节、词音节数=字数、排序/唯一性、GB2312 汉字 6,763 覆盖、统计）。
- - 简繁表由 `scripts/gen-s2t.py` 从上游抽取并对 `data/s2t/s2t.tsv` 逐条解析校验（键严格升序唯一、首值映射、统计 53,076 条）；`pp-core` 单测锁定样例（`头发→頭髮`、`繁体输出→繁體輸出` 等）。
+ - 简繁表由 `scripts/gen-s2t.py` 从上游抽取并对 `data/s2t/s2t.tsv` 逐条解析校验（键严格升序唯一、首值映射、统计 53,075 条，公开版按仓库审计剔除 1 条无变化的词条）；`pp-core` 单测锁定样例（`头发→頭髮`、`繁体输出→繁體輸出` 等）。
 - `cargo test -p pp-dict` / `cargo test -p pp-core`：内嵌表单测锁定数据统计与样本；`pp-dict` 的 `ppwb`/`pppy` 格式与真实数据构建测试（`build-ppwb`/`build-pppy` 输出 meta 含 `source_license`）。
 - 词库构建命令：`dict-builder build-ppwb -o data/wubi86.ppwb`、`dict-builder build-pppy -o data/pinyin.pppy`；打包脚本会先校验数据并校验默认空种子哈希。
 
