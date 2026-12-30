@@ -25,6 +25,7 @@ mod packed;
 pub mod pinyin;
 pub mod pinyin_query;
 pub mod punct;
+pub mod s2t;
 mod shortstr;
 pub mod state_machine;
 pub mod types;

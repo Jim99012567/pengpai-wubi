@@ -641,6 +641,7 @@ fn fmt_sim_event(ev: &InputEvent) -> String {
         InputEvent::ToggleChinese => "toggle_chinese".to_string(),
         InputEvent::TogglePunct => "toggle_punct".to_string(),
         InputEvent::ToggleFullWidth => "toggle_full_width".to_string(),
+        InputEvent::ToggleTraditional => "toggle_traditional".to_string(),
     }
 }
 

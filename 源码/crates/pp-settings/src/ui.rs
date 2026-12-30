@@ -7,8 +7,8 @@
 //!   自定义列表 `950`/上移 `951`/下移 `952`/移除 `953`/启用停用 `954`/路径 `955`/导入自定义 `956`；
 //! - 用户词条管理窗口：入口按钮 `960`；窗口类 `PengPaiUserWordsWnd`，搜索 `971`/搜索 `972`/清空搜索 `973`/
 //!   词条表格 `974`/删除所选 `975`/新增词条 `976`/新增编码 `977`/添加 `978`/计数 `979`/关闭 `980`/消息 `981`；
-//! - 设置字段：常规 `201..220`、候选 `221..227`、按键 `231..235`（键名与 `settings::` 配置键对应）；
-//!   `input.traditional` 无合规简繁表（T3.5）→ 置灰不可交互（`field_enabled`）。
+//! - 设置字段：常规 `201..220`、候选 `221..227`、按键 `231..236`（键名与 `settings::` 配置键对应）；
+//!   `input.traditional` 为可用复选框（OpenCC 简繁表随包），`keys.toggle_traditional` 可配置快捷键。
 //!
 //! 交互：控件变化（复选框 BN_CLICKED / 下拉 CBN_SELCHANGE / 编辑 EN_CHANGE）即时校验并原子写入
 //! `config.ini`（只写该键，保留注释/未知键/外部修改）；「应用」按钮一次收集全部字段整体校验
@@ -377,7 +377,7 @@ static FIELDS: &[FieldDef] = &[
         col: 1,
         row: 6,
         key: "input.traditional",
-        label: "繁体输出（暂不可用）",
+        label: "繁体输出",
         kind: FieldKind::Check,
     },
     FieldDef {
@@ -524,6 +524,15 @@ static FIELDS: &[FieldDef] = &[
         row: 4,
         key: "input.temp_pinyin_key",
         label: "临时拼音键",
+        kind: FieldKind::Edit,
+    },
+    FieldDef {
+        id: 236,
+        page: 2,
+        col: 0,
+        row: 5,
+        key: "keys.toggle_traditional",
+        label: "简繁切换键",
         kind: FieldKind::Edit,
     },
     // 新增（T4.6+ 用户反馈）
@@ -2439,11 +2448,6 @@ fn apply_all(app: &mut App) {
     }
 }
 
-/// 字段是否可交互：简繁映射表（s2t）无许可数据（T3.5 评估）→ `input.traditional` 置灰。
-fn field_enabled(key: &str) -> bool {
-    key != "input.traditional"
-}
-
 const PAGE_TITLES: [&str; PAGE_COUNT] = [
     "常规设置",
     "候选设置",
@@ -2906,11 +2910,6 @@ fn build_app_at(
                 )?
             }
         };
-        if !field_enabled(def.key) {
-            unsafe {
-                let _ = EnableWindow(hwnd, false);
-            }
-        }
         app.fields.push(FieldCtl { def, hwnd });
         if let FieldKind::Combo(opts) = def.kind {
             for o in opts {
@@ -4081,7 +4080,7 @@ pub fn run(initial_page: usize) -> i32 {
 
 #[cfg(test)]
 mod tests {
-    use super::{field_enabled, parse_page};
+    use super::parse_page;
 
     #[test]
     fn page_aliases_parse() {
@@ -4100,22 +4099,29 @@ mod tests {
     }
 
     #[test]
-    fn traditional_field_disabled_others_enabled() {
-        assert!(!field_enabled("input.traditional"));
+    fn traditional_field_enabled_and_label_cleared() {
+        let trad = super::FIELDS
+            .iter()
+            .find(|f| f.key == "input.traditional")
+            .expect("input.traditional 应位于常规设置页");
+        assert_eq!(trad.label, "繁体输出");
+        assert!(matches!(trad.kind, super::FieldKind::Check));
+        assert_eq!((trad.page, trad.col, trad.row, trad.id), (0, 1, 6, 215));
+        let hotkey = super::FIELDS
+            .iter()
+            .find(|f| f.key == "keys.toggle_traditional")
+            .expect("keys.toggle_traditional 应位于按键设置页");
+        assert_eq!(hotkey.label, "简繁切换键");
+        assert!(matches!(hotkey.kind, super::FieldKind::Edit));
+        assert_eq!(
+            (hotkey.page, hotkey.col, hotkey.row, hotkey.id),
+            (2, 0, 5, 236)
+        );
         let tray = super::FIELDS
             .iter()
             .find(|f| f.key == "tray.enabled")
             .expect("tray.enabled 应位于常规设置页");
         assert_eq!((tray.page, tray.col, tray.row, tray.id), (0, 1, 9, 219));
-        for k in [
-            "input.chinese_punct",
-            "input.full_width",
-            "input.punct_auto_commit",
-            "input.punct_auto_pair",
-            "input.digit_period_as_dot",
-        ] {
-            assert!(field_enabled(k), "{k}");
-        }
     }
 
     #[test]

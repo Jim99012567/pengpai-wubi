@@ -91,6 +91,9 @@ pub(crate) fn open(st: &State, now: u64) {
     // 造词面板始终支持五笔/拼音混输（即使主输入当前关闭混输），词条可用任意方式输入上屏。
     composer_cfg.input.mixed_pinyin = true;
     composer_cfg.input.initial_mode = pp_core::InitialMode::Chinese;
+    // 面板候选与上屏跟随主输入当前简繁模式（而非仅沿用配置文件初始值）。
+    let traditional = st.modes().traditional;
+    composer_cfg.input.traditional = traditional;
     let mut composer = Engine::new(
         composer_cfg,
         WubiIndex::embedded(),
@@ -98,6 +101,7 @@ pub(crate) fn open(st: &State, now: u64) {
         NoLexicon,
     );
     composer.state_mut().chinese = true;
+    composer.state_mut().traditional = traditional;
     trace::trace!(
         "phrase open svc={} ok=1 pos=({x},{y}) size={}x{} t={now}",
         st.svc_id,

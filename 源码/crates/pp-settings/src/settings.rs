@@ -500,6 +500,7 @@ mod tests {
             ("keys.page_prev", "[".to_string()),
             ("keys.page_next", "]".to_string()),
             ("keys.toggle_punct", "ctrl+.".to_string()),
+            ("keys.toggle_traditional", "ctrl+shift+f".to_string()),
             ("keys.phrase_panel", "ctrl+shift+z".to_string()),
             ("input.temp_pinyin_key", "`".to_string()),
             ("input.traditional", "true".to_string()),
@@ -520,6 +521,7 @@ mod tests {
         assert_eq!(cfg.keys.page_prev, "[");
         assert_eq!(cfg.keys.page_next, "]");
         assert_eq!(cfg.keys.toggle_punct, "ctrl+.");
+        assert_eq!(cfg.keys.toggle_traditional, "ctrl+shift+f");
         assert_eq!(cfg.keys.phrase_panel, "ctrl+shift+z");
         assert_eq!(cfg.input.temp_pinyin_key, '`');
         assert!(cfg.input.traditional);

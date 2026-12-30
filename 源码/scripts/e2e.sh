@@ -31,7 +31,7 @@
 #      两个子进程宿主分别学词/忘词后合并、保存中强杀 writer 不损坏、重启保留、Deactivate 同步收尾）+
 #      `--test t35`（T3.5 标点表/全半角/简繁与状态条一致：Ctrl+. 切标点与状态条像素变化、点击状态条
 #      按钮驱动引擎输出、Shift+Space 全角字母/数字/空格/标点、标点表样例/自动配对/数字后句号/
-#      `wq,` 自动上屏、配置热重载关闭·恢复、简繁模式位透传）+
+#      `wq,` 自动上屏、配置热重载关闭·恢复、简繁配置/快捷键切换与输出转换）+
 #      `--test t36`（T3.6 造词面板：Ctrl+Shift+Z 无激活分层面板可见/不抢焦点、本地五笔组合词条、
 #      Tab 切编码/退格/空词条报错/Esc/快捷键开关、保存落盘 `user.ppjb+user.ppwb` 并即时可选）；
 #      锁屏/远程会话也可用；
@@ -388,7 +388,7 @@ fi
 echo "[e2e] ---- store 宿主：T3.5 标点/全半角/简繁与状态条一致自测 ----"
 # T3.5：配置隔离（statusbar.show=true）→ Ctrl+. 切标点并核状态条像素变化、状态条按钮驱动引擎输出、
 # Shift+Space 全角字母/数字/空格/标点、标点表样例/自动配对/数字后句号/`wq,` 自动上屏、配置热重载
-# 关闭/恢复、简繁模式位透传；`check_t35.py` 独立校验（另含 data/punct.tsv/设置程序字段/可读性对比度）。
+# 关闭/恢复、简繁配置/快捷键切换与输出转换（国↔國）；`check_t35.py` 独立校验（另含 data/punct.tsv/设置程序字段/可读性对比度）。
 if run_selftest t35 --host store --inject direct --test t35 --timeout 60000; then t35_rc=0; else t35_rc=$?; fi
 t35_out="$LAST_OUT"
 if [ "$t35_rc" -eq 0 ] && printf '%s\n' "$t35_out" | grep -q '^RESULT=PASS'; then

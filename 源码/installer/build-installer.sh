@@ -76,6 +76,7 @@ cp "assets/brand/tray.ico" "$STAGE/pengpai.ico"
 "$T_X64/ppwb-convert.exe" build all --data-dir data --out-dir "$STAGE/dict" --quiet
 cp data/wubi86/phrases.pphr "$STAGE/dict/base_phrases.pphr"
 cp data/pinyin/pinyin_chars.pack "$STAGE/dict/pinyin_chars.pack"
+cp data/s2t/s2t.tsv "$STAGE/dict/base_s2t.tsv"
 # 默认词库种子（空开放种子，首次运行自动复制到用户词库）
 SEED_DIR="target/dist/seed"
 if [ ! -f "$SEED_DIR/defaults.ppjb" ] || [ ! -f "$SEED_DIR/defaults.ppwb" ]; then

@@ -304,6 +304,7 @@ const REQUIRED_FILES: &[(&str, &str)] = &[
     ("dict/base_pinyin.pppy", "dict/base_pinyin.pppy"),
     ("dict/base_phrases.pphr", "dict/base_phrases.pphr"),
     ("dict/pinyin_chars.pack", "dict/pinyin_chars.pack"),
+    ("dict/base_s2t.tsv", "dict/base_s2t.tsv"),
     ("dict/defaults.ppjb", "dict/defaults.ppjb"),
     ("dict/defaults.ppwb", "dict/defaults.ppwb"),
     ("pengpai.ico", "pengpai.ico"),

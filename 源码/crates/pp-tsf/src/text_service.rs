@@ -1734,9 +1734,36 @@ fn reload_apply_config(st: &State, tag: &str) {
 }
 
 /// 按键/焦点切换时按 2 秒节流检查配置文件变化；重载成功才刷新引擎/UI。
+/// 配置里 `input.traditional` 发生变化（设置页勾选/取消）时同步当前模式并写回 compartment；
+/// 仅当该配置值真的变化才采纳，避免外部热切换后的运行态被无关配置重载覆盖。
+fn sync_traditional_from_config(st: &State, enabled: bool) {
+    let mut m = st.modes.get();
+    if m.traditional == enabled {
+        return;
+    }
+    m.traditional = enabled;
+    st.modes.set(m);
+    if let Some(comps) = st.compartments.borrow().as_ref() {
+        comps.write_modes(st.tid.get(), &m);
+    }
+    crate::status_bar::refresh_statusbar(st);
+    crate::langbar::update_langbar(st);
+    trace::trace!(
+        "config traditional sync svc={} traditional={} modes {}",
+        st.svc_id,
+        u8::from(enabled),
+        m.label()
+    );
+}
+
 fn reload_config_if_due(st: &State) {
+    let old_trad = st.config.borrow().config().input.traditional;
     let outcome = st.config.borrow_mut().reload_if_due(Instant::now());
     if outcome == ReloadOutcome::Reloaded {
+        let new_trad = st.config.borrow().config().input.traditional;
+        if new_trad != old_trad {
+            sync_traditional_from_config(st, new_trad);
+        }
         reload_apply_config(st, "reload");
     }
 }
@@ -3012,6 +3039,51 @@ mod tests {
             !st.edit_session_valid_key(g3, 0x20),
             "失焦/重置使全部在飞会话失效"
         );
+    }
+
+    #[test]
+    fn traditional_config_reload_syncs_runtime_mode_and_engine() {
+        let dir = std::env::temp_dir().join(format!("pp_tsf_trad_cfg_{}.ini", std::process::id()));
+        let _ = std::fs::remove_file(&dir);
+        std::fs::write(&dir, "[input]\ntraditional = false\n").unwrap();
+        let st = Rc::new(State::new(77));
+        *st.config.borrow_mut() = crate::config_runtime::RuntimeConfig::with_interval(
+            Some(dir.clone()),
+            std::time::Duration::ZERO,
+        );
+        st.config.borrow_mut().load(Instant::now());
+        assert!(!st.modes.get().traditional);
+        std::fs::write(&dir, "[input]\ntraditional = true\n").unwrap();
+        reload_config_if_due(&st);
+        assert!(st.modes.get().traditional);
+        assert!(st.config.borrow().config().input.traditional);
+        st.sync_modes_to_engine();
+        {
+            let mut e = st.engine.borrow_mut();
+            assert!(e.config().input.traditional);
+            assert!(e.state().traditional);
+            e.state_mut().chinese = true;
+            let out = e.process_key(&KeyEvent::char('l'), 100);
+            assert_eq!(
+                out.candidates.items.first().map(|c| c.text.as_ref()),
+                Some("國")
+            );
+            let out = e.process_key(&KeyEvent::key(pp_core::vk::SPACE), 101);
+            assert_eq!(out.commit.as_ref().unwrap().text.as_ref(), "國");
+            let _ = e.process_event(&InputEvent::FocusLost, 102);
+        }
+        std::fs::write(&dir, "[input]\ntraditional = false\n").unwrap();
+        reload_config_if_due(&st);
+        st.sync_modes_to_engine();
+        assert!(!st.modes.get().traditional);
+        let mut e = st.engine.borrow_mut();
+        let out = e.process_key(&KeyEvent::char('l'), 103);
+        assert_eq!(
+            out.candidates.items.first().map(|c| c.text.as_ref()),
+            Some("国")
+        );
+        drop(e);
+        let _ = std::fs::remove_file(&dir);
     }
 
     // 注：Activate/Deactivate/compartment/焦点事件由真实 TSF 宿主的 `tsf-host --host store --test t22/t23`

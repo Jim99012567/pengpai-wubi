@@ -10,6 +10,7 @@
 | 五笔 86 字根助记词（传统公开教学口诀） | `源码/data/wubi86/roots.tsv` 按通行版本自行整理 | 公有领域知识点 | [数据许可登记](源码/data/LICENSES/README.md) |
 | rime/rime-pinyin-simp `pinyin_simp.dict.yaml`（rev `615f873`，v0.1） | `源码/data/pinyin/{syllables,pinyin_words,pinyin_chars}.tsv` 的主要来源；并按五笔规则生成四码词组表 | Apache-2.0 | [说明](源码/data/LICENSES/pinyin-simp.md)、[许可证](源码/data/LICENSES/pinyin-simp-LICENSE.txt)、[作者](源码/data/LICENSES/pinyin-simp-AUTHORS.txt) |
 | mozillazg/pinyin-data `pinyin.txt`（rev `5294a27`，v0.16.2） | 补充 `pinyin_chars.tsv` 的 GB2312 缺字及 `syllables.tsv` 的音节 | MIT | [说明](源码/data/LICENSES/pinyin-data.md)、[许可证](源码/data/LICENSES/pinyin-data-LICENSE.txt) |
+| BYVoid/OpenCC `ver.1.1.9`（commit `556ed22`）`STCharacters.txt` + `STPhrases.txt` | 派生 `源码/data/s2t/s2t.tsv`（安装后 `dict/base_s2t.tsv`），按首选值提供简体→繁体映射 | Apache-2.0 | [说明](源码/data/LICENSES/opencc.md)、[许可证](源码/data/LICENSES/opencc-LICENSE.txt)、[作者](源码/data/LICENSES/opencc-AUTHORS.txt) |
 | 默认用户词库种子 | 由 `源码/scripts/make-user-seed.sh` 以空输入与固定时间戳生成（0 条词条） | 项目自有生成脚本；无第三方内容 | [数据许可登记](源码/data/LICENSES/README.md) |
 
 标点映射表 `源码/data/punct.tsv` 为项目自行整理与测试的输入行为基线，不含第三方数据。
@@ -66,4 +67,5 @@
 - rime-wubi LGPL-3.0-only：`源码/data/LICENSES/rime-wubi-LICENSE.txt`
 - rime-pinyin-simp Apache-2.0：`源码/data/LICENSES/pinyin-simp-LICENSE.txt`
 - pinyin-data MIT：`源码/data/LICENSES/pinyin-data-LICENSE.txt`
+- OpenCC Apache-2.0：`源码/data/LICENSES/opencc-LICENSE.txt`
 - 其它通用许可证全文可从对应上游仓库获取；如需随二进制再分发，请保留本声明及相应许可证文本。

@@ -3,7 +3,7 @@
 //! - 格式：UTF-8（容忍 BOM）、`[section]` + `key = value`、`#`/`;` 注释（整行，或值后以空白分隔的行内注释）；
 //! - 文档模型 [`IniDoc`] 按行保真：未知 section/key、注释、空行、无法解析的行、BOM、行尾风格（LF/CRLF/无尾换行）
 //!   全部原样保留，`IniDoc::parse` → `to_text` 对任意输入逐字节往返一致（fuzz 目标 `parse_config` 不 panic）；
-//! - 类型化配置 [`Config`]：41 个已知键（[`KNOWN_KEYS`]），非法值逐项回退默认并记入 `invalid`（供设置界面提示）；
+//! - 类型化配置 [`Config`]：42 个已知键（[`KNOWN_KEYS`]），非法值逐项回退默认并记入 `invalid`（供设置界面提示）；
 //! - 重载策略 [`ConfigStore`]：`load()` 强读（Activate 时）；`reload_if_due()` 每 `interval`（默认 2 秒）比对
 //!   `(mtime, len)`，变了才重读；重读失败保留旧配置。
 //!
@@ -21,7 +21,7 @@ use crate::types::ModeFlags;
 pub const DEFAULT_CHECK_INTERVAL: Duration = Duration::from_secs(2);
 
 /// 全部已知配置键（规范全名，`section.key`）。
-pub const KNOWN_KEYS: [&str; 41] = [
+pub const KNOWN_KEYS: [&str; 42] = [
     "input.mixed_pinyin",
     "input.mixed_pinyin_full",
     "input.mixed_pinyin_initial",
@@ -59,6 +59,7 @@ pub const KNOWN_KEYS: [&str; 41] = [
     "keys.page_prev",
     "keys.page_next",
     "keys.toggle_punct",
+    "keys.toggle_traditional",
     "keys.phrase_panel",
     "tray.enabled",
     "dict.custom",
@@ -292,6 +293,8 @@ pub struct KeysConfig {
     pub page_prev: String,
     pub page_next: String,
     pub toggle_punct: String,
+    /// 简繁输出切换和弦（默认 Ctrl+Shift+F，沿用常见默认按键）。
+    pub toggle_traditional: String,
     pub phrase_panel: String,
 }
 
@@ -301,6 +304,7 @@ impl Default for KeysConfig {
             page_prev: "-".to_string(),
             page_next: "=".to_string(),
             toggle_punct: "Ctrl+.".to_string(),
+            toggle_traditional: "Ctrl+Shift+F".to_string(),
             phrase_panel: "Ctrl+Shift+Z".to_string(),
         }
     }
@@ -747,6 +751,12 @@ impl Config {
         k.page_prev = get_nonempty(doc, "keys.page_prev", &d.keys.page_prev, &mut invalid);
         k.page_next = get_nonempty(doc, "keys.page_next", &d.keys.page_next, &mut invalid);
         k.toggle_punct = get_nonempty(doc, "keys.toggle_punct", &d.keys.toggle_punct, &mut invalid);
+        k.toggle_traditional = get_nonempty(
+            doc,
+            "keys.toggle_traditional",
+            &d.keys.toggle_traditional,
+            &mut invalid,
+        );
         k.phrase_panel = get_nonempty(doc, "keys.phrase_panel", &d.keys.phrase_panel, &mut invalid);
         cfg.tray.enabled = get_bool(doc, "tray.enabled", d.tray.enabled, &mut invalid);
         if k.page_prev == k.page_next {
@@ -827,6 +837,7 @@ impl Config {
             "keys.page_prev" => return Some(self.keys.page_prev.clone()),
             "keys.page_next" => return Some(self.keys.page_next.clone()),
             "keys.toggle_punct" => return Some(self.keys.toggle_punct.clone()),
+            "keys.toggle_traditional" => return Some(self.keys.toggle_traditional.clone()),
             "keys.phrase_panel" => return Some(self.keys.phrase_panel.clone()),
             "tray.enabled" => bool_str(self.tray.enabled),
             "dict.custom" => return Some(self.dict.custom.join(",")),
@@ -989,6 +1000,12 @@ impl Config {
                     return Err(bad_key(key, raw));
                 }
                 self.keys.toggle_punct = raw.to_string();
+            }
+            "keys.toggle_traditional" => {
+                if raw.is_empty() || has_ini_comment_marker(raw) {
+                    return Err(bad_key(key, raw));
+                }
+                self.keys.toggle_traditional = raw.to_string();
             }
             "keys.phrase_panel" => {
                 if raw.is_empty() || has_ini_comment_marker(raw) {
@@ -1642,6 +1659,7 @@ mod tests {
         assert_eq!(d.keys.page_prev, "-");
         assert_eq!(d.keys.page_next, "=");
         assert_eq!(d.keys.toggle_punct, "Ctrl+.");
+        assert_eq!(d.keys.toggle_traditional, "Ctrl+Shift+F");
         assert_eq!(d.keys.phrase_panel, "Ctrl+Shift+Z");
 
         assert!(d.dict.custom.is_empty());
@@ -2164,6 +2182,7 @@ mod tests {
             ("keys.page_prev", "- ;x"),
             ("keys.page_next", "= ;x"),
             ("keys.toggle_punct", "Ctrl + #"),
+            ("keys.toggle_traditional", "Ctrl+Shift+F ; x"),
             ("keys.phrase_panel", "Ctrl+Shift+Z # x"),
             ("dict.custom", "C:\\a # x"),
             ("candidate.font", "SimSun\n# x"),

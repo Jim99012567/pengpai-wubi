@@ -22,7 +22,7 @@
 //! | 退格 | 直通（清 `last_digit`） | 删最后一码；删空即结束组合 |
 //! | Tab | 直通 | 上屏原码（§4.4） |
 //! | 标点 | 中文标点态按 [`crate::punct`] 映射上屏（全角态转全角）；英文标点态直通 | `punct_auto_commit`（默认开）：上屏当前页首选（无候选原码）+ 标点；关闭时取消组合仅上屏标点 |
-//! | Ctrl/Alt/Win 组合 | 仅 `keys.toggle_punct`（默认 `Ctrl+.`）切中英标点；其余一律 Pass | 同左 |
+//! | Ctrl/Alt/Win 组合 | `keys.toggle_punct`（默认 `Ctrl+.`）切中英标点、`keys.toggle_traditional`（默认 `Ctrl+Shift+F`）切简繁输出；其余一律 Pass | 同左 |
 //! | Ctrl/Shift 单按 | `input.toggle_mode_key`（默认 `ctrl_left`）切中/英；中→英时组合中先提交（不丢字） | 同左 |
 //! | 失焦 `FocusLost` | Pass | 提交当前页首选（无候选原码）结束组合（§4.5，不丢字） |
 //!
@@ -84,7 +84,7 @@ pub struct State {
     pub chinese_punct: bool,
     /// 全角态。
     pub full_width: bool,
-    /// 简转繁（P1 预留：T1.5 只在模式位透传，不做转换）。
+    /// 简转繁模式位（候选文本与上屏的繁体转换在 `Engine` 输出层按此位应用）。
     pub traditional: bool,
     /// 上一个直通/上屏的字符是 ASCII 数字（`input.digit_period_as_dot` 判定用）。
     pub last_digit: bool,
@@ -152,6 +152,8 @@ pub enum InputEvent {
     TogglePunct,
     /// 外部切换全/半角（状态栏/`Shift+Space` 由上层转此事件）。
     ToggleFullWidth,
+    /// 外部切换简繁输出（`keys.toggle_traditional` 弦在 `Key` 里也会触发同一转换）。
+    ToggleTraditional,
 }
 
 impl From<KeyEvent> for InputEvent {
@@ -215,6 +217,7 @@ pub fn step_with_layers(
         InputEvent::ToggleChinese => toggle_chinese(state, &cx),
         InputEvent::TogglePunct => toggle_flag(state, &cx, |s| &mut s.chinese_punct),
         InputEvent::ToggleFullWidth => toggle_flag(state, &cx, |s| &mut s.full_width),
+        InputEvent::ToggleTraditional => toggle_flag(state, &cx, |s| &mut s.traditional),
     }
 }
 
@@ -768,10 +771,13 @@ fn apply_mod_token(mods: &mut Modifiers, tok: &str) -> bool {
 // ---------------------------------------------------------------------------
 
 fn step_key(state: &State, k: &KeyEvent, cx: &Ctx) -> (State, EngineOutput) {
-    // 1) 带 Ctrl/Alt/Win 的组合键：只认 keys.toggle_punct（默认 Ctrl+.），其余一律 Pass（§4.4）
+    // 1) 带 Ctrl/Alt/Win 的组合键：只认标点/简繁切换和弦，其余一律 Pass（§4.4）
     if k.mods.ctrl || k.mods.alt || k.mods.win {
         if chord_matches(&cx.cfg.keys.toggle_punct, k) {
             return toggle_flag(state, cx, |s| &mut s.chinese_punct);
+        }
+        if chord_matches(&cx.cfg.keys.toggle_traditional, k) {
+            return toggle_flag(state, cx, |s| &mut s.traditional);
         }
         return (state.clone(), cx.render(state, false, false));
     }
@@ -2039,8 +2045,8 @@ mod tests {
     }
 
     #[test]
-    fn traditional_flag_is_mode_only_without_s2t_table() {
-        // 简繁表（s2t）无合规开源数据：开关/模式位透传，但输出不做转换（T3.5 记录）
+    fn traditional_flag_toggles_by_chord_and_state_machine_keeps_raw_text() {
+        // 状态机只维护模式位与简体查询；候选/上屏的繁体转换由 Engine 输出层完成。
         let mut c = cfg();
         c.input.traditional = true;
         let en = State::new(&c);
@@ -2049,13 +2055,23 @@ mod tests {
         assert!(zh.traditional);
         let (n, out) = press(&zh, 'w', &c);
         assert!(out.mode.traditional && n.traditional);
-        // 与简体配置相同的标点输出
+        // 状态机层保持简体/标点原样，转换责任在 Engine
         let c0 = cfg();
         let zh0 = State::new(&c0).with_chinese(true);
         let (_, p_trad) = press(&zh, ',', &c);
         let (_, p_simp) = press(&zh0, ',', &c0);
         assert_eq!(commit_text(&p_trad), commit_text(&p_simp));
         assert_eq!(commit_text(&p_trad), Some("，"));
+        // 默认 Ctrl+Shift+F 切简繁；再次触发恢复
+        let chord = KeyEvent::key(vk::KEY_A + 5).with_mods(Modifiers {
+            ctrl: true,
+            shift: true,
+            ..Modifiers::NONE
+        });
+        let (s2, o2) = step(&zh, &InputEvent::Key(chord.clone()), &c);
+        assert!(o2.consumed && !s2.traditional && !o2.mode.traditional);
+        let (s3, o3) = step(&s2, &InputEvent::Key(chord), &c);
+        assert!(o3.consumed && s3.traditional && o3.mode.traditional);
     }
 
     // ---- 模式切换 / 失焦 ----

@@ -185,7 +185,7 @@ impl<'a, L: UserLexicon> Engine<'a, L> {
     /// 处理一个事件（按键/修饰键单按/失焦/模式切换），`now` 为 Unix 秒（学习时间戳与自动造词间隔）。
     pub fn process_event(&mut self, event: &InputEvent, now: u64) -> EngineOutput {
         let old_state = self.state.clone();
-        let (new_state, output) = match self.take_prediction(event, now) {
+        let (new_state, mut output) = match self.take_prediction(event, now) {
             Some(pair) => pair,
             None => self.compute(event, now),
         };
@@ -218,6 +218,8 @@ impl<'a, L: UserLexicon> Engine<'a, L> {
         } else if !self.auto_phrase.is_empty() {
             self.auto_phrase.reset();
         }
+        // 繁体输出在全部学习/造词副作用之后应用：词库、动态调频与自动造词始终保存简体内部文本。
+        crate::s2t::convert_output(&mut output);
         output
     }
 
@@ -226,14 +228,15 @@ impl<'a, L: UserLexicon> Engine<'a, L> {
     /// 与对同一状态执行 `process_event` 的结果一致（T2.3 TSF 层 `OnTestKeyDown/Up` 与表驱动一致性测试用；
     /// 与真实处理共用判定，见 `predict_matches_process_and_is_pure`）。
     pub fn predict_event(&self, event: &InputEvent, now: u64) -> EngineOutput {
-        let (state, output) = self.compute(event, now);
-        let ret = output.clone();
+        let (state, raw_output) = self.compute(event, now);
+        let mut ret = raw_output.clone();
+        crate::s2t::convert_output(&mut ret);
         *self.pred_cache.borrow_mut() = Some(PredCache {
             revision: self.revision,
             event: event.clone(),
             now,
             state,
-            output,
+            output: raw_output,
         });
         ret
     }
@@ -360,7 +363,9 @@ impl<'a, L: UserLexicon> Engine<'a, L> {
             InputEvent::FocusLost => true,
             InputEvent::ToggleChinese => true,
             InputEvent::ModifierTap(_) => old_state.chinese != self.state.chinese,
-            InputEvent::TogglePunct | InputEvent::ToggleFullWidth => false,
+            InputEvent::TogglePunct
+            | InputEvent::ToggleFullWidth
+            | InputEvent::ToggleTraditional => false,
         }
     }
 }
@@ -982,5 +987,85 @@ mod tests {
         // 猜中的位置/状态未变，再真正处理得到同一提交
         let a = e2.process_key(&KeyEvent::char(' '), now);
         assert_eq!(a, p);
+    }
+
+    #[test]
+    fn traditional_output_converts_candidates_and_commit_but_learns_simplified() {
+        let mut c = cfg_cn();
+        c.input.traditional = true;
+        let mut e = engine_with(MemLexicon::default(), c);
+        let out_l = e.process_key(&KeyEvent::char('l'), 100);
+        assert_eq!(
+            out_l.candidates.items.first().map(|c| c.text.as_ref()),
+            Some("國")
+        );
+        assert!(out_l.mode.traditional);
+        let out_space = e.process_key(&KeyEvent::key(vk::SPACE), 101);
+        let commit = out_space.commit.as_ref().expect("l+space 应上屏");
+        assert_eq!(commit.text.as_ref(), "國");
+        assert_eq!(commit.raw.as_ref(), "l");
+        assert!(e
+            .user()
+            .entries
+            .contains_key(&("国".to_string(), "lgyi".to_string())));
+        let req = match &e.take_effects()[0] {
+            EngineEffect::Learned(r) => r.clone(),
+            other => panic!("unexpected effect: {other:?}"),
+        };
+        assert_eq!(req.text, "国");
+    }
+
+    #[test]
+    fn traditional_chord_toggles_candidates_and_commit_back() {
+        let mut e = engine_with(MemLexicon::default(), cfg_cn());
+        let out = e.process_key(&KeyEvent::char('l'), 100);
+        assert_eq!(
+            out.candidates.items.first().map(|c| c.text.as_ref()),
+            Some("国")
+        );
+        let chord = KeyEvent::new(
+            None,
+            vk::KEY_A + 5,
+            crate::types::Modifiers {
+                ctrl: true,
+                shift: true,
+                ..crate::types::Modifiers::NONE
+            },
+            false,
+        );
+        let toggled = e.process_key(&chord, 101);
+        assert!(toggled.consumed && toggled.mode.traditional);
+        assert_eq!(
+            toggled.candidates.items.first().map(|c| c.text.as_ref()),
+            Some("國")
+        );
+        assert_eq!(toggled.composition.as_ref().unwrap().text, "l");
+        let committed = e.process_key(&KeyEvent::key(vk::SPACE), 102);
+        assert_eq!(committed.commit.as_ref().unwrap().text.as_ref(), "國");
+        let back = e.process_key(&chord, 103);
+        assert!(back.consumed && !back.mode.traditional);
+        e.process_key(&KeyEvent::char('l'), 104);
+        let simp = e.process_key(&KeyEvent::key(vk::SPACE), 105);
+        assert_eq!(simp.commit.as_ref().unwrap().text.as_ref(), "国");
+    }
+
+    #[test]
+    fn traditional_phrase_conversion_keeps_auto_commit_and_learning_simplified() {
+        let mut user = MemLexicon::default();
+        user.insert("头发", "abcd", "tou'fa", 1, 0);
+        let mut c = cfg_cn();
+        c.input.traditional = true;
+        let mut e = engine_with(user, c);
+        let outs = type_str(&mut e, "abcd", 100);
+        assert_eq!(text_of(&outs), "頭髮");
+        let req = match &e.take_effects()[0] {
+            EngineEffect::Learned(r) => r.clone(),
+            other => panic!("unexpected effect: {other:?}"),
+        };
+        assert_eq!(req.text, "头发");
+        assert!(e
+            .user()
+            .entries
+            .contains_key(&("头发".to_string(), "abcd".to_string())));
     }
 }

@@ -1,4 +1,4 @@
-//! T3.5 自测（`--test t35`，store + direct）：标点表/全半角/简繁（模式位）与状态条一致。
+//! T3.5 自测（`--test t35`，store + direct）：标点表/全半角/简繁输出与状态条一致。
 //!
 //! 覆盖：
 //! - 中文标点 `Ctrl+.` 切换（SYMBOL 位）→ 状态条标点按钮像素变化；英文标点态标点直通；
@@ -9,7 +9,7 @@
 //! - 中文标点表关键项（配对 `()`、`——`、`……`、`￥`、`·`、`、`）与数字后句号变点；
 //! - 组合中标点自动上屏（`wq,` → `你，`）；
 //! - `config.ini` 热重载：关闭自动配对/数字后句号变点/标点自动上屏，验证输出变化；恢复默认；
-//! - 简繁：无 s2t 合规表 → 仅模式位透传、输出不变（设置界面置灰由 check_t35 校验）；
+//! - 简繁：配置热重载切换模式位/compartment，输出 `国→國`、`Ctrl+Shift+F` 热切换并可恢复简体；
 //! - 按键门控 Test/Exec 不一致=0。
 //!
 //! 需要 `PP_CONFIG_PATH`（`main()` 为 t35 写入 `statusbar.show=true` 与默认标点配置）。
@@ -33,6 +33,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 const OPENCLOSE: GUID = GUID_COMPARTMENT_KEYBOARD_OPENCLOSE;
 const CONVERSION: GUID = GUID_COMPARTMENT_KEYBOARD_INPUTMODE_CONVERSION;
+const TRAD: GUID = GUID_COMPARTMENT_PP_TRADITIONAL;
 const FULLSHAPE_BIT: i32 = 0x8;
 const SYMBOL_BIT: i32 = 0x400;
 const NATIVE_BIT: i32 = 0x1;
@@ -644,29 +645,80 @@ pub(crate) fn run_t35(h: &T22Host<'_>) -> i32 {
         text()
     );
 
-    // ---- H) 简繁模式位：无许可 s2t 表 → 输出不转换 ----
+    // ---- H) 简繁输出：配置/快捷键切换模式位，候选与上屏按 OpenCC 表转换 ----
     let wrote_trad = write_config_opts(&cfg_path, &[("input.traditional", "true")]);
     pump_for(2300);
     t27::poke_reload(&mut d);
     pump_for(120);
     let cfg_trad = read_config(&cfg_path);
-    let comma_trad = d.press(VK_OEM_COMMA.0);
+    let trad_on = comp_get(&mgr, &TRAD);
+    let l_eaten = d.press(letter_vk('l'));
     pump_for(60);
-    expected.push('，');
+    let space_eaten = d.press(VK_SPACE.0);
+    pump_for(80);
+    expected.push('國');
     check!(
-        "traditional_config_passthrough_no_conversion",
+        "traditional_config_enables_conversion",
         wrote_trad
             && cfg_trad.as_ref().is_some_and(|c| c.input.traditional)
-            && comma_trad
+            && trad_on == Some(1)
+            && l_eaten
+            && space_eaten
             && text() == expected.text(),
-        "wrote={wrote_trad} cfg_trad={:?} eaten={comma_trad} text={:?}",
+        "wrote={wrote_trad} cfg_trad={:?} trad={trad_on:?} eaten={l_eaten}/{space_eaten} text={:?}",
         cfg_trad.as_ref().map(|c| c.input.traditional),
+        text()
+    );
+    // Ctrl+Shift+F 切回简体：compartment=0，`l`+空格输出「国」
+    d.key_down(VK_LCONTROL.0, false);
+    d.key_down(VK_LSHIFT.0, false);
+    let chord_off = d.press(letter_vk('f'));
+    d.key_up(VK_LSHIFT.0);
+    d.key_up(VK_LCONTROL.0);
+    pump_for(120);
+    let trad_off = comp_get(&mgr, &TRAD);
+    d.press(letter_vk('l'));
+    pump_for(60);
+    d.press(VK_SPACE.0);
+    pump_for(80);
+    expected.push('国');
+    check!(
+        "traditional_hotkey_toggles_off",
+        chord_off && trad_off == Some(0) && text() == expected.text(),
+        "eaten={chord_off} trad={trad_off:?} text={:?} expect={expected:?}",
+        text()
+    );
+    // 再次 Ctrl+Shift+F 开启：compartment=1，`l`+空格输出「國」
+    d.key_down(VK_LCONTROL.0, false);
+    d.key_down(VK_LSHIFT.0, false);
+    let chord_on = d.press(letter_vk('f'));
+    d.key_up(VK_LSHIFT.0);
+    d.key_up(VK_LCONTROL.0);
+    pump_for(120);
+    let trad_on2 = comp_get(&mgr, &TRAD);
+    d.press(letter_vk('l'));
+    pump_for(60);
+    d.press(VK_SPACE.0);
+    pump_for(80);
+    expected.push('國');
+    check!(
+        "traditional_hotkey_toggles_on",
+        chord_on && trad_on2 == Some(1) && text() == expected.text(),
+        "eaten={chord_on} trad={trad_on2:?} text={:?} expect={expected:?}",
         text()
     );
     let _ = write_config_opts(&cfg_path, &[("input.traditional", "false")]);
     pump_for(2300);
     t27::poke_reload(&mut d);
-    pump_for(100);
+    pump_for(120);
+    let cfg_off = read_config(&cfg_path);
+    let trad_off2 = comp_get(&mgr, &TRAD);
+    check!(
+        "traditional_config_reload_disables_mode",
+        cfg_off.as_ref().is_some_and(|c| !c.input.traditional) && trad_off2 == Some(0),
+        "cfg_trad={:?} trad={trad_off2:?}",
+        cfg_off.as_ref().map(|c| c.input.traditional)
+    );
 
     // ---- I) Esc 清理残留组合；门控不一致=0 ----
     let _ = d.press(VK_ESCAPE.0);
