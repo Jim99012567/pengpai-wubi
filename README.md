@@ -2,9 +2,9 @@
 
 ## 简介 / Introduction
 
-鹏派五笔是面向 Windows 10/11 的免费开源 86 版五笔输入法，使用 Rust 编写并以 TSF 文本服务方式同时提供 x64 与 x86 支持。内置 70,391 字五笔 86 字表（含一至三级简码共 74,602 条）、113,124 条拼音词条与 53,075 条简繁映射，支持五笔拼音混输、动态调频、造词面板、可拖动候选窗与状态栏、软键盘、托盘和本地词库管理（学习、导入导出、自定义扩展包，卸载默认保留）。完全离线运行，无需账号，无广告、无遥测、无云同步或自动更新。
+鹏派五笔是面向 Windows 10/11 的免费开源 86 版五笔输入法，使用 Rust 编写并以 TSF 文本服务方式同时提供 x64 与 x86 支持。内置 70,391 字五笔 86 字表（含一至三级简码共 74,602 条）、113,124 条拼音词条与 53,075 条简繁映射，支持五笔拼音混输、动态调频、造词面板、可拖动候选窗与状态栏、软键盘、托盘和本地词库管理（学习、导入导出、自定义扩展包，卸载默认保留）。完全离线运行，无需账号，无广告、无弹窗、无遥测、无云同步或自动更新，不收集或上传输入。
 
-PengPai Wubi is a free, open-source 86-style Wubi input method for Windows 10/11, written in Rust as a TSF text service with x64 and x86 support. It ships with a built-in 86-Wubi table of 70,391 characters (74,602 entries including level 1–3 short codes), 113,124 Pinyin entries, and 53,075 Simplified–Traditional mappings. It offers mixed Wubi–Pinyin input, adaptive frequency ranking, a phrase-building panel, draggable candidate and status windows, an on-screen keyboard, a tray icon, and local dictionary management (learning, import/export, custom extension packs, and user data kept by default on uninstall). It runs fully offline with no account, ads, telemetry, cloud sync, or auto-update; settings and user dictionaries are stored locally in `%APPDATA%\PengPaiWubi`. Licensed under GPL-3.0-only; the primary repository is on Gitee with a synchronized GitHub mirror.
+PengPai Wubi is a free, open-source 86-style Wubi input method for Windows 10/11, written in Rust as a TSF text service with x64 and x86 support. It ships with a built-in 86-Wubi table of 70,391 characters (74,602 entries including level 1–3 short codes), 113,124 Pinyin entries, and 53,075 Simplified–Traditional mappings. It offers mixed Wubi–Pinyin input, adaptive frequency ranking, a phrase-building panel, draggable candidate and status windows, an on-screen keyboard, a tray icon, and local dictionary management (learning, import/export, custom extension packs, and user data kept by default on uninstall). It runs fully offline with no account, ads, pop-ups, telemetry, cloud sync, or auto-update, and does not collect or upload user input; settings and user dictionaries are stored locally in `%APPDATA%\PengPaiWubi`. Licensed under GPL-3.0-only; the primary repository is on Gitee with a synchronized GitHub mirror.
 
 - 当前版本：**1.0.0**
 - 最新开源发行：**1.0.0-open.5**（2026-12-30，补齐繁体输出与简繁切换）— [发行页](https://gitee.com/coolglay/pengpai-wubi/releases/tag/v1.0.0-open.5)
@@ -23,6 +23,31 @@ PengPai Wubi is a free, open-source 86-style Wubi input method for Windows 10/11
 ![设置程序 · 常规设置](源码/assets/screenshots/settings-general.png)
 
 ![设置程序 · 候选设置](源码/assets/screenshots/settings-candidates.png)
+
+## 为什么选择鹏派五笔 / Why PengPai Wubi
+
+下表列出部分流行输入法中常见的痛点（不代表所有产品），并对照鹏派五笔的设计选择：
+
+| 常见输入法痛点 | 鹏派五笔的做法 |
+|---|---|
+| 广告弹窗、资讯推送、热搜或推荐词干扰输入 | 无广告、无弹窗、无资讯流、无热搜或推荐词，界面只服务于输入与设置 |
+| 输入内容或习惯被记录、上传，用于画像或广告分析 | 不联网、无账号、无遥测、无云同步，不收集或上传输入；本地调频与最近记录只保存在本机词库，可导出或清空 |
+| 云端候选、后台服务、联网分析造成等待、卡顿和资源占用 | 纯本地 TSF 输入法，候选、调频与上屏在本地同步完成，不等待网络；无广告、分析或自动更新后台服务 |
+| 字库与词库不足，生僻字、词组或简体转繁体支持欠缺 | 内置 70,391 字五笔 86 字表（含一至三级简码共 74,602 条）、四码词组表、113,124 条拼音词条与 53,075 条简繁映射 |
+| 输入丢失：明明打了却没上屏，合法前缀被误清空 | 本地状态机同步处理输入与上屏，不依赖云端返回；由单元测试与真实 TSF 宿主测试覆盖，合法可续写前缀不会被误清空 |
+| 自动更新或热更新改变行为、强制升级、捆绑安装 | 无自动更新、无捆绑软件；升级由用户自行下载安装，变化记录在公开更新日志 |
+| 用户词库难导出、换机丢失、卸载即清空 | 用户词库支持文本与 `.ppwb` 扩展包导入导出；卸载默认保留 `%APPDATA%\PengPaiWubi`，仅在明确选择时删除 |
+| 账号登录、会员付费、皮肤或云词库付费墙 | GPL-3.0-only 免费开源，无账号、无会员、无付费墙；源码与 CI 公开可查 |
+
+The same points in English:
+
+- **No ads or distractions:** no ads, pop-ups, news feeds, trending searches, or promotional suggestions.
+- **Private by design:** fully offline, with no account, telemetry, cloud sync, or upload of input; local learning data stays in your own dictionary and can be exported or cleared.
+- **Local and responsive:** candidate lookup, ranking, and commit run locally without waiting for the network; no background ad, analytics, or auto-update service.
+- **Built-in data:** a 70,391-character Wubi 86 table (74,602 entries including level 1–3 short codes), four-code phrases, 113,124 Pinyin entries, and 53,075 Simplified–Traditional mappings.
+- **Input stays predictable:** local state machine and automated tests cover composition, prefix handling, and commit; valid prefixes can continue to be typed.
+- **No lock-in:** user dictionaries can be imported/exported as text or `.ppwb` packs, and uninstall keeps `%APPDATA%\PengPaiWubi` by default.
+- **Free and open source:** GPL-3.0-only, no account, membership, or paywall; source and CI are public.
 
 ## 功能特性
 
