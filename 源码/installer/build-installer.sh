@@ -140,7 +140,8 @@ fi
 
 if [ -n "$ISCC_FOUND" ] && [ -f "$ISCC_FOUND" ]; then
   echo "[build] 编译 Inno Setup: $ISCC_FOUND（MyAppVersion=$BUILD_LABEL）"
-  "$ISCC_FOUND" "/DMyAppVersion=$BUILD_LABEL" "installer/PengPaiWubi.iss"
+  # Git Bash/MSYS 会把 /DMyAppVersion=... 当成 Unix 路径转换，导致 ISCC 收到两个脚本文件名；仅对该命令禁用参数路径转换。
+  MSYS2_ARG_CONV_EXCL='*' "$ISCC_FOUND" "/DMyAppVersion=$BUILD_LABEL" "installer/PengPaiWubi.iss"
   if [ ! -f "target/dist/$SETUP_NAME" ]; then
     echo "[fail] ISCC 未生成预期安装包 target/dist/$SETUP_NAME" >&2
     exit 1
