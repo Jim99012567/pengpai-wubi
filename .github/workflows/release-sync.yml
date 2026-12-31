@@ -4,6 +4,7 @@ name: Sync Gitee release
 # 触发：1) Gitee 镜像推送 v*-open.* 标签（新版本自动发布）；
 #       2) master 更新时补齐 Gitee 最新发行版缺失的 GitHub Release（用于首次接入/补发）；
 #       3) 手动 workflow_dispatch 指定标签补发或重跑。
+# 迁移开关：仓库变量 RELEASE_FLOW=github-signed 时，自动 push 触发的旧镜像路径让位给 release-signed.yml（签名构建）；workflow_dispatch 保留手动兜底。
 on:
   push:
     branches: [master]
@@ -25,6 +26,7 @@ concurrency:
 jobs:
   sync-release:
     name: Sync Gitee release to GitHub
+    if: github.event_name == 'workflow_dispatch' || vars.RELEASE_FLOW != 'github-signed'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

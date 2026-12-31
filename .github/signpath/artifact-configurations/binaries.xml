@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file-set>
+      <include path="PengPaiTSF.x64.dll" />
+      <include path="PengPaiTSF.x86.dll" />
+      <include path="PengPaiSettings.exe" />
+      <include path="PengPaiTray.exe" />
+      <include path="ppwb-convert.exe" />
+      <include path="pengpai-installer.exe" />
+      <for-each>
+        <authenticode-sign />
+      </for-each>
+    </pe-file-set>
+  </zip-file>
+</artifact-configuration>

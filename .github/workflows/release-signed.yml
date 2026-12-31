@@ -1,0 +1,341 @@
+name: Signed Release
+
+# 用 GitHub-hosted Windows runner 从公开源码构建，先让 SignPath 签内部 EXE/DLL，再编译 Inno Setup 并签安装包。
+# 自动 tag 触发默认关闭；设置仓库变量 RELEASE_FLOW=github-signed 后启用（同时 release-sync.yml 的自动 Gitee→GitHub 镜像会让位）。
+# workflow_dispatch 可随时手动运行：dry_run=true 只验证构建/打包，不调用 SignPath，也不创建任何 Release。
+on:
+  push:
+    tags:
+      - 'v*-open.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '要构建的发行 tag（如 v1.0.0-open.6）；dry_run=true 时可填分支名（如 master）'
+        required: true
+        type: string
+      dry_run:
+        description: '仅验证构建/打包（不调用 SignPath、不发布 Release）'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: signed-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and sign (Windows)
+    if: ${{ github.event_name == 'workflow_dispatch' || vars.RELEASE_FLOW == 'github-signed' }}
+    runs-on: windows-2022
+    timeout-minutes: 90
+    permissions:
+      actions: read
+      contents: read
+    env:
+      RUSTUP_TOOLCHAIN: '1.100.1'
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      label: ${{ steps.meta.outputs.label }}
+      commit: ${{ steps.meta.outputs.commit }}
+      bundle_suffix: ${{ steps.meta.outputs.bundle_suffix }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      - name: Resolve and validate release metadata
+        id: meta
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_REF: ${{ inputs.tag }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then REF="$INPUT_REF"; DRY="${INPUT_DRY_RUN,,}"; else REF="${GITHUB_REF_NAME}"; DRY="false"; fi
+          CARGO_VER="$(awk '/^\[workspace\.package\]/{inpkg=1;next} /^\[/{inpkg=0} inpkg && /^version[[:space:]]*=/{gsub(/"/, ""); sub(/^version[[:space:]]*=[[:space:]]*/, ""); print; exit}' 源码/Cargo.toml)"
+          HEAD_SHA="$(git rev-parse HEAD)"
+          if [ "$DRY" = "true" ]; then
+            TAG="$REF"
+            BASE="$CARGO_VER"
+            NUM="${GITHUB_RUN_NUMBER}"
+            LABEL="${BASE}-open.${NUM}"
+            echo "dry-run: ref=$REF label=$LABEL commit=$HEAD_SHA"
+          else
+            if ! [[ "$REF" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)-open\.([0-9]+)$ ]]; then
+              echo "::error::发行 tag 必须形如 v1.0.0-open.6：$REF（dry_run=true 时可填分支名）"; exit 1
+            fi
+            TAG="$REF"
+            BASE="${BASH_REMATCH[1]}"
+            NUM="${BASH_REMATCH[2]}"
+            LABEL="${TAG#v}"
+            if ! TAG_SHA="$(git rev-parse "refs/tags/${TAG}^{commit}" 2>/dev/null)"; then
+              echo "::error::本地缺少 tag ${TAG} 或它不指向提交"; exit 1
+            fi
+            if [ "$HEAD_SHA" != "$TAG_SHA" ]; then
+              echo "::error::检出的 HEAD ($HEAD_SHA) 不是 tag ${TAG} 指向的提交 ($TAG_SHA)"; exit 1
+            fi
+            if [ "$CARGO_VER" != "$BASE" ]; then
+              echo "::error::tag 基础版本 $BASE 与 源码/Cargo.toml workspace version $CARGO_VER 不一致"; exit 1
+            fi
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "label=$LABEL" >> "$GITHUB_OUTPUT"
+          echo "build_number=$NUM" >> "$GITHUB_OUTPUT"
+          echo "commit=$HEAD_SHA" >> "$GITHUB_OUTPUT"
+          echo "bundle_suffix=${LABEL}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+          echo "resolved: tag=$TAG label=$LABEL commit=$HEAD_SHA"
+
+      - name: Setup Rust 1.100.1
+        uses: dtolnay/rust-toolchain@1.100.1
+        with:
+          targets: x86_64-pc-windows-msvc, i686-pc-windows-msvc
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "源码 -> target"
+
+      - name: Install Inno Setup 6
+        shell: pwsh
+        run: |
+          $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path -LiteralPath $iscc)) {
+            choco install innosetup --no-progress -y
+            if ($LASTEXITCODE -ne 0) { throw ('Inno Setup 安装失败，choco exit=' + $LASTEXITCODE) }
+          }
+          if (-not (Test-Path -LiteralPath $iscc)) { throw '未找到 Inno Setup 6 的 ISCC.exe' }
+          Write-Host ('[inno] ' + $iscc)
+
+      - name: Check SignPath configuration
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run != true }}
+        shell: bash
+        env:
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          SIGNPATH_PROJECT_SLUG: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          SIGNPATH_SIGNING_POLICY_SLUG: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          SIGNPATH_ARTIFACT_CONFIG_BINARIES: ${{ vars.SIGNPATH_ARTIFACT_CONFIG_BINARIES }}
+          SIGNPATH_ARTIFACT_CONFIG_INSTALLER: ${{ vars.SIGNPATH_ARTIFACT_CONFIG_INSTALLER }}
+        run: |
+          missing=""
+          for name in SIGNPATH_API_TOKEN SIGNPATH_ORGANIZATION_ID SIGNPATH_PROJECT_SLUG SIGNPATH_SIGNING_POLICY_SLUG SIGNPATH_ARTIFACT_CONFIG_BINARIES SIGNPATH_ARTIFACT_CONFIG_INSTALLER; do
+            if [ -z "${!name:-}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::缺少 SignPath 配置:$missing（Secret SIGNPATH_API_TOKEN 与 Repository variables 见 .github/signpath/README.md）"
+            exit 1
+          fi
+
+      - name: Build release binaries (x64 and x86)
+        shell: bash
+        working-directory: 源码
+        run: |
+          set -euo pipefail
+          cargo build --release --target x86_64-pc-windows-msvc -p pp-tsf -p pp-settings -p pp-tray -p pp-convert -p pp-installer
+          cargo build --release --target i686-pc-windows-msvc -p pp-tsf
+
+      - name: Sanitize open binaries
+        shell: pwsh
+        run: ./源码/scripts/sanitize-open-binaries.ps1 -SourcePath ./源码
+
+      - name: Prepare signing input binaries
+        shell: pwsh
+        run: ./.github/scripts/prepare-signing-binaries.ps1 -SourceRoot ./源码
+
+      - name: Upload unsigned binaries
+        id: upload-binaries
+        uses: actions/upload-artifact@v7
+        with:
+          name: pengpai-binaries-unsigned-${{ steps.meta.outputs.bundle_suffix }}
+          path: '源码/target/signing/binaries-input/*'
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Sign binaries with SignPath
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run != true }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIG_BINARIES }}
+          github-artifact-id: ${{ steps.upload-binaries.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 1800
+          output-artifact-directory: '源码/target/signing/binaries-signed'
+
+      - name: Apply signed binaries and verify signatures
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run != true }}
+        shell: pwsh
+        run: ./.github/scripts/apply-signed-binaries.ps1 -SourceRoot ./源码 -SignedDir ./源码/target/signing/binaries-signed
+
+      - name: Build installer (Inno Setup)
+        shell: bash
+        working-directory: 源码
+        env:
+          PP_CHANNEL: open
+          PP_BUILD_NUMBER: ${{ steps.meta.outputs.build_number }}
+          PP_BINARY_SANITIZED: 'true'
+        run: bash installer/build-installer.sh --no-build
+
+      - name: Verify staged build metadata
+        shell: bash
+        working-directory: 源码
+        env:
+          EXPECTED_LABEL: ${{ steps.meta.outputs.label }}
+          EXPECTED_COMMIT: ${{ steps.meta.outputs.commit }}
+        run: |
+          set -euo pipefail
+          INFO=target/dist/PengPaiWubi/BUILD-INFO.txt
+          grep -Fxq 'channel=open' "$INFO"
+          grep -Fxq "build_label=${EXPECTED_LABEL}" "$INFO"
+          grep -Fxq "commit=${EXPECTED_COMMIT}" "$INFO"
+          grep -Fxq 'source_clean=true' "$INFO"
+          grep -Fxq 'binary_paths_sanitized=true' "$INFO"
+          test -f "target/dist/PengPaiWubi-Setup-${EXPECTED_LABEL}.exe"
+
+      - name: Upload unsigned installer
+        id: upload-installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: pengpai-installer-unsigned-${{ steps.meta.outputs.bundle_suffix }}
+          path: "源码/target/dist/PengPaiWubi-Setup-${{ steps.meta.outputs.label }}.exe"
+          if-no-files-found: error
+          retention-days: 3
+
+      - name: Sign installer with SignPath
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run != true }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIG_INSTALLER }}
+          github-artifact-id: ${{ steps.upload-installer.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 1800
+          output-artifact-directory: '源码/target/signing/installer-signed'
+
+      - name: Apply signed installer and verify signature
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run != true }}
+        shell: pwsh
+        env:
+          LABEL: ${{ steps.meta.outputs.label }}
+        run: ./.github/scripts/apply-signed-installer.ps1 -SourceRoot ./源码 -SignedDir ./源码/target/signing/installer-signed -Label $env:LABEL
+
+      - name: Finalize release assets
+        shell: pwsh
+        env:
+          LABEL: ${{ steps.meta.outputs.label }}
+          REQUIRE_SIGNED: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run != true }}
+        run: ./.github/scripts/finalize-release.ps1 -SourceRoot ./源码 -Label $env:LABEL -ReleaseDir ./release-assets -RequireSigned "$env:REQUIRE_SIGNED"
+
+      - name: Upload release bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: pengpai-release-${{ steps.meta.outputs.bundle_suffix }}
+          path: |
+            release-assets/PengPaiWubi-Setup-${{ steps.meta.outputs.label }}.exe
+            release-assets/PengPaiWubi-${{ steps.meta.outputs.label }}-portable.zip
+            release-assets/RELEASE-SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish GitHub and Gitee releases
+    needs: build
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.dry_run != true }}
+    runs-on: windows-2022
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.build.outputs.tag }}
+          fetch-depth: 0
+
+      - name: Download release bundle
+        uses: actions/download-artifact@v7
+        with:
+          name: pengpai-release-${{ needs.build.outputs.bundle_suffix }}
+          path: release-assets
+
+      - name: Check required secrets
+        shell: bash
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+        run: |
+          if [ -z "$GITEE_TOKEN" ]; then
+            echo '::error::缺少仓库 Secret：GITEE_TOKEN（需有 Gitee coolglay/pengpai-wubi 的 Release 写入权限）'
+            exit 1
+          fi
+
+      - name: Render release notes
+        shell: bash
+        env:
+          TAG: ${{ needs.build.outputs.tag }}
+          LABEL: ${{ needs.build.outputs.label }}
+        run: |
+          set -euo pipefail
+          awk -v marker="## [${LABEL}]" '
+            /^## \[/ { if (found) exit; if (index($0, marker) == 1) { found=1; print; next } }
+            found { print }
+          ' 源码/CHANGELOG.md > release-assets/changelog-section.md
+          if [ ! -s release-assets/changelog-section.md ]; then
+            echo "::error::源码/CHANGELOG.md 缺少 ${LABEL} 小节"; exit 1
+          fi
+          {
+            echo "Gitee 发行页：https://gitee.com/coolglay/pengpai-wubi/releases/tag/${TAG}"
+            echo
+            cat release-assets/changelog-section.md
+            echo
+            echo '## 发布文件与校验和（SHA-256）'
+            echo
+            echo '```'
+            cat release-assets/RELEASE-SHA256SUMS.txt
+            echo '```'
+            echo
+            echo '## 代码签名与构建'
+            echo
+            echo '本发行版在 GitHub Actions 中由公开源码构建，并通过 SignPath Foundation 提供的免费开源代码签名服务签名；签名发布者显示为 SignPath Foundation。'
+            echo
+            echo '本发行版由 GitHub Actions 签名构建后同步发布到 GitHub 与 Gitee，两边附件字节一致。'
+          } > release-assets/release-notes.md
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.build.outputs.tag }}
+          LABEL: ${{ needs.build.outputs.label }}
+        run: |
+          set -euo pipefail
+          TITLE="鹏派五笔 ${LABEL}（开源版）"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes-file release-assets/release-notes.md
+          else
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TITLE" --notes-file release-assets/release-notes.md
+          fi
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber \
+            "release-assets/PengPaiWubi-Setup-${LABEL}.exe" \
+            "release-assets/PengPaiWubi-${LABEL}-portable.zip" \
+            release-assets/RELEASE-SHA256SUMS.txt
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --latest
+
+      - name: Publish Gitee Release
+        shell: pwsh
+        env:
+          GITEE_TOKEN: ${{ secrets.GITEE_TOKEN }}
+          TAG: ${{ needs.build.outputs.tag }}
+          LABEL: ${{ needs.build.outputs.label }}
+          COMMIT: ${{ needs.build.outputs.commit }}
+        run: ./.github/scripts/publish-gitee-release.ps1 -Tag "$env:TAG" -Label "$env:LABEL" -Commit "$env:COMMIT" -ReleaseDir ./release-assets -BodyFile ./release-assets/release-notes.md
