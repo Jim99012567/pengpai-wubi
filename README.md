@@ -90,17 +90,17 @@ The same points in English:
 - **便携/暂存目录**：运行目录内的 `pengpai-installer.exe install`（管理员），或用 `--source`、`--dest` 指定目录。
 - **卸载**：系统「应用和功能」、开始菜单卸载项，或 `pengpai-installer.exe uninstall`。Inno Setup 卸载程序会询问是否保留 `%APPDATA%\PengPaiWubi` 中的用户词库与配置（默认保留；选否需二次确认），保留后显示目录并可选择打开该目录备份；静默卸载默认保留。命令行 `--purge-user` 可显式清理。
 - **升级**：安装器会替换程序文件并重新注册；已被其它进程载入的旧版 DLL 需对应应用重启或重新登录后才能生效，无需重启电脑。
-- **代码签名**：本项目使用 SignPath Foundation 提供的免费开源代码签名（签名构建正在接入；此前已发布的版本为未签名版本）。签名由 GitHub Actions 从公开源码构建后通过 SignPath Foundation 的 HSM 完成，发布者显示为 SignPath Foundation；请以发行页与 `RELEASE-SHA256SUMS.txt` 核对 SHA-256。详见 [Code signing policy](#code-signing-policy)。
+- **代码签名**：当前发布版本均未签名（尚未取得代码签名证书）；请以发行页与 `RELEASE-SHA256SUMS.txt` 核对 SHA-256。详见 [Code signing policy](#code-signing-policy)。
 
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+PengPai Wubi does not currently have a code signing certificate; all releases are unsigned. Release artifacts are built from the public source and identified by the SHA-256 checksums in the release notes and `RELEASE-SHA256SUMS.txt`.
 
 - **Committers and reviewers:** [coolglay on Gitee](https://gitee.com/coolglay) / [@Jim99012567 on GitHub](https://github.com/Jim99012567) — project owner and maintainer
 - **Approvers:** [coolglay on Gitee](https://gitee.com/coolglay) / [@Jim99012567 on GitHub](https://github.com/Jim99012567)
 - **Privacy policy:** [PRIVACY.md](PRIVACY.md) — PengPai Wubi runs offline and does not transfer user input or other information to networked systems.
 
-Signing is being onboarded to SignPath Foundation: releases up to `1.0.0-open.5` are unsigned; future signed releases will be built by GitHub Actions from the public source and signed by SignPath Foundation. Signed files will show SignPath Foundation as the publisher; verify artifacts with the release SHA-256 checksums.
+If code signing is added in the future, the publisher and policy will be updated here before signed artifacts are released.
 
 ## 使用速查
 
@@ -165,7 +165,7 @@ BRANDING.md               品牌名称与标识使用说明
 
 - Windows 10 22H2 为目标平台但未单独完整实测；干净虚拟机矩阵未覆盖。
 - 1.0.0 不包含账号、云备份、自动更新与多设备同步；后续若加入联网能力，将同步更新隐私说明与更新日志。
-- 未购买商业代码签名证书；发布构建正在接入 SignPath Foundation 提供的开源代码签名（见「安装与卸载」）。
+- 当前没有代码签名证书，已发布版本均未签名；请核对发行页与 `RELEASE-SHA256SUMS.txt` 中的 SHA-256（见「安装与卸载」）。
 - 繁简转换使用 OpenCC 1.1.9 标准首选映射（单字 + 词组，不含香港/台湾区域扩展词表）；歧义字以词表上下文为准，个别专名/用语可能需用户词条覆盖。
 - 第三方宿主（不同版本 Windows、Office、浏览器、安全桌面等）兼容性存在差异；具体限制随版本记录在更新日志中。
 - 安装/卸载注册表与文件回滚已做自动化与隔离演练，但真实多账户提升卸载等边界场景仍需更多实机验证。
