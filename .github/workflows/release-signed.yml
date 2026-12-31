@@ -293,6 +293,7 @@ jobs:
           if [ ! -s release-assets/changelog-section.md ]; then
             echo "::error::源码/CHANGELOG.md 缺少 ${LABEL} 小节"; exit 1
           fi
+          scan_note="$(grep -m1 '^> \*\*安全扫描说明' README.md || true)"
           {
             echo "Gitee 发行页：https://gitee.com/coolglay/pengpai-wubi/releases/tag/${TAG}"
             echo
@@ -317,6 +318,12 @@ jobs:
             echo '- Committers and reviewers: [coolglay](https://gitee.com/coolglay) / [@Jim99012567](https://github.com/Jim99012567)'
             echo '- Approvers: [coolglay](https://gitee.com/coolglay) / [@Jim99012567](https://github.com/Jim99012567)'
             echo '- Privacy policy: https://gitee.com/coolglay/pengpai-wubi/blob/master/PRIVACY.md'
+            if printf '%s\n' "$scan_note" | grep -Fq "安全扫描说明（${LABEL}）"; then
+              echo
+              echo '## 安全扫描说明'
+              echo
+              printf '%s\n' "$scan_note" | sed 's/^> //'
+            fi
           } > release-assets/release-notes.md
 
       - name: Publish GitHub Release

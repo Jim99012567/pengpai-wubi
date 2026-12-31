@@ -137,6 +137,7 @@ jobs:
             found { print }
           ' 源码/CHANGELOG.md > changelog-section.md
           test -s changelog-section.md
+          scan_note="$(grep -m1 '^> \*\*安全扫描说明' README.md || true)"
           {
             echo "Gitee 发行页：https://gitee.com/coolglay/pengpai-wubi/releases/tag/${TAG}"
             echo
@@ -149,6 +150,12 @@ jobs:
             echo '```'
             echo
             echo "本发行版由 GitHub Actions 从 Gitee Release 自动同步；附件字节与 Gitee 发行版一致。"
+            if printf '%s\n' "$scan_note" | grep -Fq "安全扫描说明（${VER}）"; then
+              echo
+              echo '## 安全扫描说明'
+              echo
+              printf '%s\n' "$scan_note" | sed 's/^> //'
+            fi
           } > release-notes.md
 
       - name: Publish GitHub release and upload assets

@@ -86,7 +86,7 @@ The same points in English:
 
 仓库不提交编译产物与安装包；可从 [Gitee Releases](https://gitee.com/coolglay/pengpai-wubi/releases) 下载安装版（Setup EXE）或便携版（portable ZIP），并核对发布页与 `RELEASE-SHA256SUMS.txt` 中的 SHA-256；也可以从源码构建。
 
-> **安全扫描说明（1.0.0-open.5）**：本版本安装包与便携包已使用火绒安全软件 6.0.13.5 进行本地扫描，结果为 0 个威胁（2026-12-31）。任何安全软件都不能保证 100% 检出所有威胁；请从官方发行页下载、核对 `RELEASE-SHA256SUMS.txt` 中的 SHA-256，并在安装前用你信任的安全软件（如 Microsoft Defender）复核。
+> **安全扫描说明（1.0.0-open.5）**：本版本安装包与便携包已通过火绒安全软件 6.0.13.5 本地扫描，未发现病毒或恶意代码（0 个威胁，2026-12-31）。鹏派五笔是完全离线的开源输入法，不联网、无广告、无遥测，不收集或上传输入内容；欢迎从官方发行页下载安装，并可核对 `RELEASE-SHA256SUMS.txt` 中的 SHA-256 以确认文件完整。
 
 - **安装包**：Inno Setup 编译产物，默认安装到 `%ProgramFiles%\PengPaiWubi`，写入 TSF COM/注册表并向当前用户注册键盘布局。
 - **便携/暂存目录**：运行目录内的 `pengpai-installer.exe install`（管理员），或用 `--source`、`--dest` 指定目录。
