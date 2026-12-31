@@ -1,6 +1,10 @@
 # 鹏派五笔（PengPai Wubi）
 
-Windows 10/11 的 86 版五笔输入法，使用 Rust 编写，以 TSF 文本服务方式同时提供 x64 与 x86 支持。项目包含五笔拼音混输、自绘候选窗、状态栏、托盘、造词面板、设置程序、词库管理与安装器。
+## 简介 / Introduction
+
+鹏派五笔是面向 Windows 10/11 的免费开源 86 版五笔输入法，使用 Rust 编写并以 TSF 文本服务方式同时提供 x64 与 x86 支持。内置 70,391 字五笔 86 字表（含一至三级简码共 74,602 条）、113,124 条拼音词条与 53,075 条简繁映射，支持五笔拼音混输、动态调频、造词面板、可拖动候选窗与状态栏、软键盘、托盘和本地词库管理（学习、导入导出、自定义扩展包，卸载默认保留）。完全离线运行，无需账号，无广告、无遥测、无云同步或自动更新。
+
+PengPai Wubi is a free, open-source 86-style Wubi input method for Windows 10/11, written in Rust as a TSF text service with x64 and x86 support. It ships with a built-in 86-Wubi table of 70,391 characters (74,602 entries including level 1–3 short codes), 113,124 Pinyin entries, and 53,075 Simplified–Traditional mappings. It offers mixed Wubi–Pinyin input, adaptive frequency ranking, a phrase-building panel, draggable candidate and status windows, an on-screen keyboard, a tray icon, and local dictionary management (learning, import/export, custom extension packs, and user data kept by default on uninstall). It runs fully offline with no account, ads, telemetry, cloud sync, or auto-update; settings and user dictionaries are stored locally in `%APPDATA%\PengPaiWubi`. Licensed under GPL-3.0-only; the primary repository is on Gitee with a synchronized GitHub mirror.
 
 - 当前版本：**1.0.0**
 - 最新开源发行：**1.0.0-open.5**（2026-12-30，补齐繁体输出与简繁切换）— [发行页](https://gitee.com/coolglay/pengpai-wubi/releases/tag/v1.0.0-open.5)
@@ -11,6 +15,14 @@ Windows 10/11 的 86 版五笔输入法，使用 Rust 编写，以 TSF 文本服
 - 隐私说明：[PRIVACY.md](PRIVACY.md) · 安全报告：[SECURITY.md](SECURITY.md)
 
 > 本仓库当前托管于 Gitee。Windows 10 为目标兼容平台，但 1.0.0 的完整实测环境为 Windows 11 x64；详见「已知限制」。
+
+## 界面截图 / Screenshots
+
+以下截图来自公开源码构建的鹏派五笔设置程序；截图中的本机配置路径已脱敏。
+
+![设置程序 · 常规设置](源码/assets/screenshots/settings-general.png)
+
+![设置程序 · 候选设置](源码/assets/screenshots/settings-candidates.png)
 
 ## 功能特性
 
@@ -53,7 +65,17 @@ Windows 10/11 的 86 版五笔输入法，使用 Rust 编写，以 TSF 文本服
 - **便携/暂存目录**：运行目录内的 `pengpai-installer.exe install`（管理员），或用 `--source`、`--dest` 指定目录。
 - **卸载**：系统「应用和功能」、开始菜单卸载项，或 `pengpai-installer.exe uninstall`。Inno Setup 卸载程序会询问是否保留 `%APPDATA%\PengPaiWubi` 中的用户词库与配置（默认保留；选否需二次确认），保留后显示目录并可选择打开该目录备份；静默卸载默认保留。命令行 `--purge-user` 可显式清理。
 - **升级**：安装器会替换程序文件并重新注册；已被其它进程载入的旧版 DLL 需对应应用重启或重新登录后才能生效，无需重启电脑。
-- **代码签名**：本项目使用 SignPath Foundation 提供的免费开源代码签名（签名构建正在接入；此前已发布的版本为未签名版本）。签名由 GitHub Actions 从公开源码构建后通过 SignPath Foundation 的 HSM 完成，发布者显示为 SignPath Foundation；请以发行页与 `RELEASE-SHA256SUMS.txt` 核对 SHA-256。
+- **代码签名**：本项目使用 SignPath Foundation 提供的免费开源代码签名（签名构建正在接入；此前已发布的版本为未签名版本）。签名由 GitHub Actions 从公开源码构建后通过 SignPath Foundation 的 HSM 完成，发布者显示为 SignPath Foundation；请以发行页与 `RELEASE-SHA256SUMS.txt` 核对 SHA-256。详见 [Code signing policy](#code-signing-policy)。
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+- **Committers and reviewers:** [coolglay on Gitee](https://gitee.com/coolglay) / [@Jim99012567 on GitHub](https://github.com/Jim99012567) — project owner and maintainer
+- **Approvers:** [coolglay on Gitee](https://gitee.com/coolglay) / [@Jim99012567 on GitHub](https://github.com/Jim99012567)
+- **Privacy policy:** [PRIVACY.md](PRIVACY.md) — PengPai Wubi runs offline and does not transfer user input or other information to networked systems.
+
+Signing is being onboarded to SignPath Foundation: releases up to `1.0.0-open.5` are unsigned; future signed releases will be built by GitHub Actions from the public source and signed by SignPath Foundation. Signed files will show SignPath Foundation as the publisher; verify artifacts with the release SHA-256 checksums.
 
 ## 使用速查
 

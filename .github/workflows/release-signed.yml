@@ -309,6 +309,14 @@ jobs:
             echo '本发行版在 GitHub Actions 中由公开源码构建，并通过 SignPath Foundation 提供的免费开源代码签名服务签名；签名发布者显示为 SignPath Foundation。'
             echo
             echo '本发行版由 GitHub Actions 签名构建后同步发布到 GitHub 与 Gitee，两边附件字节一致。'
+            echo
+            echo '## Code signing policy'
+            echo
+            echo 'Free code signing provided by [SignPath.io](https://signpath.io), certificate by [SignPath Foundation](https://signpath.org).'
+            echo
+            echo '- Committers and reviewers: [coolglay](https://gitee.com/coolglay) / [@Jim99012567](https://github.com/Jim99012567)'
+            echo '- Approvers: [coolglay](https://gitee.com/coolglay) / [@Jim99012567](https://github.com/Jim99012567)'
+            echo '- Privacy policy: https://gitee.com/coolglay/pengpai-wubi/blob/master/PRIVACY.md'
           } > release-assets/release-notes.md
 
       - name: Publish GitHub Release
