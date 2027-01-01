@@ -6,7 +6,7 @@
 #define MyAppName "鹏派五笔"
 #ifndef MyAppVersion
   ; 默认与 Cargo.toml [workspace.package].version 一致；build-installer.sh 会从 Cargo.toml 注入 /DMyAppVersion=...
-  #define MyAppVersion "1.0.0"
+  #define MyAppVersion "1.0.1"
 #endif
 #define MyAppPublisher "鹏派五笔"
 #define MyAppExeName "PengPaiSettings.exe"
@@ -56,8 +56,8 @@ Name: "{userstartup}\鹏派五笔托盘"; Filename: "{app}\PengPaiTray.exe"; Com
 [Run]
   ; 注册由 PrepareToInstall 调用的 RegisterInputMethod 完成：分别检查机器级/原用户级退出码，失败中止。
   ; 托盘不再放安装完成页勾选：统一由常规设置「启用托盘图标」(tray.enabled) 持久控制；
-  ; 安装完成自动启动，托盘程序启动时自检配置，已禁用则立即退出。
-  Filename: "{app}\PengPaiTray.exe"; Flags: nowait runasoriginaluser
+  ; 交互安装完成自动启动；静默安装不启动托盘（skipifsilent），避免残留后台进程阻塞无人值守安装/升级。
+  Filename: "{app}\PengPaiTray.exe"; Flags: nowait runasoriginaluser skipifsilent
 
 [UninstallRun]
 Filename: "{app}\PengPaiTray.exe"; Parameters: "--exit"; Flags: runhidden waituntilterminated; RunOnceId: "PengPaiTrayExit"

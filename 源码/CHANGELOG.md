@@ -2,6 +2,17 @@
 
 鹏派五笔自 1.0.0 起采用语义化版本号（`MAJOR.MINOR.PATCH`），发布标签中的 `-open.N` 为公开渠道构建序号；并按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 的结构记录每次公开发布的变更。
 
+## [1.0.1-open.6] - 2027-01-01
+
+### 修复
+
+- 修复静默安装仍自动启动常驻托盘程序的问题：在 Inno Setup `[Run]` 的托盘启动项增加 `skipifsilent`，`/VERYSILENT`、`/SILENT` 等静默安装不再启动托盘；交互安装完成后仍会正常启动托盘。
+- 基础版本升至 1.0.1（仅包含向后兼容的安装器修复，不改变输入法核心行为）。
+
+### 验证
+
+- 完整 `scripts/check.sh` 通过；安装包按发布 SOP 完成发布前本地安全扫描与双架构构建校验。
+
 ## [1.0.0-open.5] - 2026-12-30
 
 ### 新增
@@ -104,6 +115,7 @@
 - 简繁转换未启用；部分第三方宿主的光标回退与兼容性受平台/宿主实现限制。
 - 部分安装/卸载边界（真实多账户提升卸载、离线或无权访问的用户 Hive）保留为后续验证项。
 
+[1.0.1-open.6]: https://gitee.com/coolglay/pengpai-wubi/releases/tag/v1.0.1-open.6
 [1.0.0-open.4]: https://gitee.com/coolglay/pengpai-wubi/releases/tag/v1.0.0-open.4
 [1.0.0-open.3]: https://gitee.com/coolglay/pengpai-wubi/releases/tag/v1.0.0-open.3
 [1.0.0-open.2]: https://gitee.com/coolglay/pengpai-wubi/releases/tag/v1.0.0-open.2

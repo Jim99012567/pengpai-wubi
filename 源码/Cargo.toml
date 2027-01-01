@@ -17,7 +17,7 @@ members = [
 exclude = ["fuzz"]
 
 [workspace.package]
-version = "1.0.0"
+version = "1.0.1"
 edition = "2021"
 
 # T0.1 空壳阶段各 crate 仅声明依赖白名单、尚未引用；借用依赖时再移除本豁免。

@@ -89,11 +89,11 @@ dependencies = [
 
 [[package]]
 name = "pp-core"
-version = "1.0.0"
+version = "1.0.1"
 
 [[package]]
 name = "pp-dict"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "crc32fast",
  "memmap2",
