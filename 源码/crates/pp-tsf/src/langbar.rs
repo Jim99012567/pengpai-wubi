@@ -1124,6 +1124,9 @@ mod tests {
 
     #[test]
     fn item_info_text_tooltip_status_and_icon() {
+        let _g = crate::factory::TEST_COUNT_LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         let st = Rc::new(State::new(1));
         let ctl = LangBarCtl::new(Rc::downgrade(&st), true);
         let button: ITfLangBarItemButton = LangBarItem::new(ctl.clone()).into();
@@ -1185,6 +1188,9 @@ mod tests {
 
     #[test]
     fn sink_advise_toggle_notifies_and_unadvise() {
+        let _g = crate::factory::TEST_COUNT_LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         let st = Rc::new(State::new(2));
         let ctl = LangBarCtl::new(Rc::downgrade(&st), true);
         let button: ITfLangBarItemButton = LangBarItem::new(ctl.clone()).into();
@@ -1269,6 +1275,9 @@ mod tests {
 
     #[test]
     fn init_menu_emits_expected_items() {
+        let _g = crate::factory::TEST_COUNT_LOCK
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         let st = Rc::new(State::new(3));
         let ctl = LangBarCtl::new(Rc::downgrade(&st), true);
         let button: ITfLangBarItemButton = LangBarItem::new(ctl).into();
