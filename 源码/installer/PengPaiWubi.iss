@@ -6,7 +6,7 @@
 #define MyAppName "鹏派五笔"
 #ifndef MyAppVersion
   ; 默认与 Cargo.toml [workspace.package].version 一致；build-installer.sh 会从 Cargo.toml 注入 /DMyAppVersion=...
-  #define MyAppVersion "1.0.1"
+  #define MyAppVersion "1.0.2"
 #endif
 #define MyAppPublisher "鹏派五笔"
 #define MyAppExeName "PengPaiSettings.exe"

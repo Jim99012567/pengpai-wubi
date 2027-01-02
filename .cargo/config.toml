@@ -1,0 +1,8 @@
+# 发布二进制统一静态链接 MSVC C 运行库，不依赖 VCRUNTIME140.dll 等额外运行库。
+# 本机使用独立解包的 MSVC/SDK 时，可在 源码/.cargo/config.toml（被 .gitignore 忽略）补充 linker/库路径；
+# 该文件与仓库根的配置按 Cargo 规则合并，源码内的目标 rustflags 也应保留 -C target-feature=+crt-static。
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.i686-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

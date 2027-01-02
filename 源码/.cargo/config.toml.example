@@ -2,6 +2,8 @@
 # 复制为 `.cargo/config.toml`（已被 .gitignore 忽略）后按本机路径修改。
 # 标准安装 Visual Studio Build Tools + Windows SDK 的机器无需本文件：cargo 会自动发现 MSVC 工具链。
 # 仅当使用独立解包、未安装 VS Build Tools 的 MSVC + Windows SDK 时需要。
+# 发布二进制需要静态链接 C 运行库：仓库根 .cargo/config.toml 已统一下发 -C target-feature=+crt-static；
+# 若在本机 config.toml 中重写目标 rustflags，也必须保留该参数。
 #
 # [env]
 # LIB = "<MSVC>/VC/Tools/MSVC/<ver>/lib/x64;<SDK>/Lib/<ver>/um/x64;<SDK>/Lib/<ver>/ucrt/x64"
@@ -12,6 +14,7 @@
 #     "-L", "native=<MSVC>/VC/Tools/MSVC/<ver>/lib/x64",
 #     "-L", "native=<SDK>/Lib/<ver>/um/x64",
 #     "-L", "native=<SDK>/Lib/<ver>/ucrt/x64",
+#     "-C", "target-feature=+crt-static",
 # ]
 #
 # [target.i686-pc-windows-msvc]
@@ -20,4 +23,5 @@
 #     "-L", "native=<MSVC>/VC/Tools/MSVC/<ver>/lib/x86",
 #     "-L", "native=<SDK>/Lib/<ver>/um/x86",
 #     "-L", "native=<SDK>/Lib/<ver>/ucrt/x86",
+#     "-C", "target-feature=+crt-static",
 # ]

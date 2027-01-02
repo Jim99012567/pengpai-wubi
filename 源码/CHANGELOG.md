@@ -2,6 +2,18 @@
 
 鹏派五笔自 1.0.0 起采用语义化版本号（`MAJOR.MINOR.PATCH`），发布标签中的 `-open.N` 为公开渠道构建序号；并按 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 的结构记录每次公开发布的变更。
 
+## [1.0.2-open.7] - 2027-01-02
+
+### 修复
+
+- 发布二进制改为静态链接 MSVC C 运行库（`-C target-feature=+crt-static`），不再依赖 `VCRUNTIME140.dll`；修复在未安装 Visual C++ 运行库的干净 Windows 上安装器子进程 `pengpai-installer.exe` 无法启动、安装卡住并导致 winget 08 安装验证超时的问题。
+- 带入 1.0.1 的静默安装修复：Inno Setup `[Run]` 托盘启动项带 `skipifsilent`，静默安装不再启动托盘；交互安装完成后仍正常启动托盘。
+- 基础版本升至 1.0.2（仅运行时与安装修复，不改变输入法核心行为）。
+
+### 验证
+
+- 完整 `scripts/check.sh` 通过；`dumpbin /dependents` 确认发布的 x64/x86 exe 与 DLL 不再导入 VCRUNTIME/MSVCP/ucrt；安装包按发布 SOP 完成发布前本地安全扫描与双架构构建校验。
+
 ## [1.0.1-open.6] - 2027-01-01
 
 ### 修复
@@ -115,6 +127,7 @@
 - 简繁转换未启用；部分第三方宿主的光标回退与兼容性受平台/宿主实现限制。
 - 部分安装/卸载边界（真实多账户提升卸载、离线或无权访问的用户 Hive）保留为后续验证项。
 
+[1.0.2-open.7]: https://gitee.com/coolglay/pengpai-wubi/releases/tag/v1.0.2-open.7
 [1.0.1-open.6]: https://gitee.com/coolglay/pengpai-wubi/releases/tag/v1.0.1-open.6
 [1.0.0-open.4]: https://gitee.com/coolglay/pengpai-wubi/releases/tag/v1.0.0-open.4
 [1.0.0-open.3]: https://gitee.com/coolglay/pengpai-wubi/releases/tag/v1.0.0-open.3

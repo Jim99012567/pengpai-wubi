@@ -6,14 +6,14 @@
 
 PengPai Wubi is a free, open-source 86-style Wubi input method for Windows 10/11, written in Rust as a TSF text service with x64 and x86 support. It ships with a built-in 86-Wubi table of 70,391 characters (74,602 entries including level 1–3 short codes), 113,124 Pinyin entries, and 53,075 Simplified–Traditional mappings. It offers mixed Wubi–Pinyin input, adaptive frequency ranking, a phrase-building panel, draggable candidate and status windows, an on-screen keyboard, a tray icon, and local dictionary management (learning, import/export, custom extension packs, and user data kept by default on uninstall). It runs fully offline with no account, ads, pop-ups, telemetry, cloud sync, or auto-update, and does not collect or upload user input; settings and user dictionaries are stored locally in `%APPDATA%\PengPaiWubi`. Licensed under GPL-3.0-only; the primary repository is on Gitee with a synchronized GitHub mirror.
 
-- 当前版本：**1.0.1**
+- 当前版本：**1.0.2**
 - 开源许可证：[GPL-3.0-only](https://gitee.com/coolglay/pengpai-wubi/blob/master/LICENSE)
 - 项目仓库：<https://gitee.com/coolglay/pengpai-wubi>
 - 更新日志：[CHANGELOG.md](CHANGELOG.md)
 - 参与贡献：[CONTRIBUTING.md](https://gitee.com/coolglay/pengpai-wubi/blob/master/CONTRIBUTING.md)
 - 隐私说明：[PRIVACY.md](https://gitee.com/coolglay/pengpai-wubi/blob/master/PRIVACY.md) · 安全报告：[SECURITY.md](https://gitee.com/coolglay/pengpai-wubi/blob/master/SECURITY.md)
 
-> 本仓库当前托管于 Gitee。Windows 10 为目标兼容平台，但 1.0.1 的完整实测环境为 Windows 11 x64；详见「已知限制」。
+> 本仓库当前托管于 Gitee。Windows 10 为目标兼容平台，但 1.0.2 的完整实测环境为 Windows 11 x64；详见「已知限制」。
 
 ## 界面截图 / Screenshots
 
@@ -63,7 +63,7 @@ The same points in English:
 
 ## 当前版本的数据与隐私
 
-1.0.1 是本地离线输入法：**无需注册或登录，不包含广告、遥测、云同步或自动更新模块**。配置、用户词库与最近使用记录默认保存在：
+1.0.2 是本地离线输入法：**无需注册或登录，不包含广告、遥测、云同步或自动更新模块**。配置、用户词库与最近使用记录默认保存在：
 
 ```text
 %APPDATA%\PengPaiWubi
@@ -75,10 +75,10 @@ The same points in English:
 
 | 项 | 说明 |
 |---|---|
-| 系统 | Windows 11 x64（1.0.1 实测）；Windows 10 22H2 为兼容目标，未单独做完整实测 |
+| 系统 | Windows 11 x64（1.0.2 实测）；Windows 10 22H2 为兼容目标，未单独做完整实测 |
 | 架构 | x64 与 x86（WOW64）；x64 系统同时安装两套 TSF DLL |
 | 权限 | 安装/注册输入法需要管理员权限；日常输入不需要管理员 |
-| 运行时 | 不依赖额外运行库或网络 |
+| 运行时 | 不依赖额外运行库或网络（C/C++ 运行库已静态链接） |
 | 处理器 | 建议支持 SSE4.2（无则自动使用兼容 CRC 回退，功能一致） |
 
 ## 安装与卸载
@@ -161,13 +161,13 @@ bash installer/build-installer.sh --no-build
 
 ### 参考构建体积
 
-以下数值由 1.0.1 发布前的 release 构建产生（之后随代码变化可能不同）；完整检查脚本会校验本 README 的两处声明与当前产物一致。
+以下数值由 1.0.2 发布前的 release 构建产生（之后随代码变化可能不同）；完整检查脚本会校验本 README 的两处声明与当前产物一致。
 
-- TSF DLL 体积 x64 1,181,184 B（x86_64-pc-windows-msvc，release）/ x86 995,840 B（i686-pc-windows-msvc，release）。
+- TSF DLL 体积 x64 1,276,928 B（x86_64-pc-windows-msvc，release）/ x86 1,072,128 B（i686-pc-windows-msvc，release）。
 
 | 产物 | 实测大小 |
 |---|---|
-| TSF DLL x64 / x86 | **1,181,184 B / 995,840 B** |
+| TSF DLL x64 / x86 | **1,276,928 B / 1,072,128 B** |
 
 ## 数据与许可证
 
@@ -178,7 +178,7 @@ bash installer/build-installer.sh --no-build
 ## 已知限制
 
 - Windows 10 22H2 为目标平台但未单独完整实测；干净虚拟机矩阵未覆盖。
-- 1.0.1 不包含账号、云备份、自动更新与多设备同步；后续若加入联网能力，将同步更新隐私说明与更新日志。
+- 1.0.2 不包含账号、云备份、自动更新与多设备同步；后续若加入联网能力，将同步更新隐私说明与更新日志。
 - 当前没有代码签名证书，已发布版本均未签名；请核对发行页与 `RELEASE-SHA256SUMS.txt` 中的 SHA-256（见「安装与卸载」）。
 - 繁简转换使用 OpenCC 1.1.9 标准首选映射（单字 + 词组，不含香港/台湾区域扩展词表）；歧义字以词表上下文为准，个别专名/用语可能需用户词条覆盖。
 - 第三方宿主（不同版本 Windows、Office、浏览器、安全桌面等）兼容性存在差异；具体限制随版本记录在更新日志中。

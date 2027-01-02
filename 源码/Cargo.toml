@@ -17,7 +17,7 @@ members = [
 exclude = ["fuzz"]
 
 [workspace.package]
-version = "1.0.1"
+version = "1.0.2"
 edition = "2021"
 
 # T0.1 空壳阶段各 crate 仅声明依赖白名单、尚未引用；借用依赖时再移除本豁免。
@@ -67,7 +67,7 @@ pp-ui = { path = "crates/pp-ui" }
 pp-installer = { path = "crates/pp-installer" }
 
 [profile.release]
-# T4.4：体积优先（DLL 目标 ≤1.2 MB x64 / ≤1.0 MB x86）；热键路径 P99 余量充足（见 docs/perf-final.md）。
+# T4.4：体积优先（含静态 CRT 的 DLL 目标 ≤1.35 MB x64 / ≤1.15 MB x86）；热键路径 P99 余量充足（见 docs/perf-final.md）。
 opt-level = "z"
 lto = "fat"
 codegen-units = 1
